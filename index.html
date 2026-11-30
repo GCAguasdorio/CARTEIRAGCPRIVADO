@@ -394,6 +394,7 @@
 .ed-ctile b{font-size:13px;color:var(--ink)}.ed-ctile.add{border-style:dashed;background:transparent}
 .ed-uso{font-size:11px;color:#1f7a45;font-weight:600}.ed-uso.zero{color:#a0a9b6}
 @media(max-width:800px){.ed-t{grid-template-columns:1fr}}
+.zr-n{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.zr-n div{background:#f4f7fb;border-radius:12px;padding:10px 12px}.zr-n b{display:block;font-size:20px;color:var(--ink)}.zr-n span{font-size:12px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -659,7 +660,7 @@ async function loadAll(){
   idxSaldo();
   try{ const {data}=await sb.from('acoes').select('*'); S.acoes=data||[]; }catch(_){ S.acoes=[]; }
   try{ const co=await fetchAll(()=>sb.from('carteira_obs').select('*').order('matricula')); S.cobs=Object.fromEntries(co.map(x=>[x.matricula,x])); }catch(_){ S.cobs={}; }
-  await loadCedoc(); await loadFerias(); await loadCobCfg();
+  await loadCedoc(); await loadFerias(); await loadCobCfg(); await loadCiclos();
   if(typeof carregaPerfilCart==='function') await carregaPerfilCart();
   try{ const fx=await fetchAll(()=>sb.from('fotos_executivos').select('executivo,foto')); S.fotos=Object.fromEntries(fx.map(f=>[f.executivo,f.foto])); }catch(_){ S.fotos={}; }
   S.loaded=true;
@@ -1118,7 +1119,7 @@ async function setAlvo(id){
 function ocultaBar(id){ if(!S.gestao) return '';
   const oc=oculta(id);
   return `<div class="oc-bar ${oc?'on':''}"><span>${oc?'🙈 Esta ação está <b>oculta</b> para os executivos (só a gestão vê).':'👁 Esta ação está <b>visível</b> para os executivos.'}</span>
-    <button class="btn sm ${oc?'':'sec'}" onclick="toggleOculta(${id})">${oc?'Mostrar para os executivos':'Ocultar dos executivos'}</button></div>`; }
+    <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm ${oc?'':'sec'}" onclick="toggleOculta(${id})">${oc?'Mostrar para os executivos':'Ocultar dos executivos'}</button><button class="btn sm sec" onclick="zerarAcao(${id})" title="Começar a ação do zero no novo ciclo (tudo fica guardado)">↺ Zerar base</button></span></div>`; }
 async function toggleOculta(id){
   const oc=oculta(id); if(!oc&&!confirm('Ocultar esta ação dos executivos? Eles deixam de ver o card, a tabela e a atuação nas outras telas. Nada é apagado.')) return;
   const {error}=await sb.from('acoes').update({ativa:oc}).eq('id',id); if(error) return toast(error.message,true);
@@ -1322,7 +1323,7 @@ async function openAtuar(aid,mat){
       <button class="btn" id="a_save" onclick="saveAtuar(${aid},${mat})">Salvar</button>
     </div></div>`);
   if(sl7&&esteiraAtiva()) estInit(aid,r,o7&&!r.status_atuacao?{plano_acao:o7.plano_acao,status_atuacao:o7.status_atuacao,atuacao_det:o7.atuacao_det,data_agendamento:o7.data_agendamento}:null);
-  const {data}=await sb.from('acao_historico').select('*').eq('acao_id',aid).eq('matricula',mat).order('em',{ascending:false}).limit(60);
+  const {data}=await histAtual(()=>sb.from('acao_historico').select('*').eq('acao_id',aid).eq('matricula',mat).order('em',{ascending:false}).limit(60));
   $('histBox') && ($('histBox').innerHTML = (data&&data.length)?data.map(h=>`<div><b>${esc(HIST_ROT[h.campo]||h.campo.replace(/_/g,' '))}</b>: ${esc(histVal(h.campo,h.de))} → <b>${esc(histVal(h.campo,h.para))}</b><br><span>${fdt(h.em)} · ${esc(h.por)}${h.origem==='plataforma'?' (automático)':''}</span></div>`).join(''):'<span class="mat">Sem alterações desde o início da plataforma — status vindo da base atual.</span>');
 }
 async function saveAtuar(aid,mat){
@@ -1779,7 +1780,7 @@ async function carregaSLA(id){
   const box=$('slaBox'); if(!box) return;
   try{
     let H=S.sla.cache[id];
-    if(!H||Date.now()-H.t>120000){ const d=await fetchAll(()=>sb.from('acao_historico').select('matricula,campo,de,para,origem,em').eq('acao_id',id).order('em')); H=S.sla.cache[id]={t:Date.now(),d}; }
+    if(!H||Date.now()-H.t>120000){ let d; try{ d=await fetchAll(()=>sb.from('acao_historico').select('matricula,campo,de,para,origem,em').eq('acao_id',id).is('arquivado_lote',null).order('em')); }catch(_){ d=await fetchAll(()=>sb.from('acao_historico').select('matricula,campo,de,para,origem,em').eq('acao_id',id).order('em')); } H=S.sla.cache[id]={t:Date.now(),d}; }
     if(S.acaoSel!==id||!$('slaBox')) return;
     $('slaBox').innerHTML=slaHTML(id,H.d);
   }catch(e){ box.innerHTML=`<div class="msg err">SLA: ${esc(e.message||e)}</div>`; }
@@ -1845,7 +1846,7 @@ async function afterSla(){
   for(const id of ACOES_IDS.filter(id=>acaoDe(id).length)){
     try{
       let H=S.sla.cache[id];
-      if(!H||Date.now()-H.t>120000){ const d=await fetchAll(()=>sb.from('acao_historico').select('matricula,campo,de,para,origem,em').eq('acao_id',id).order('em')); H=S.sla.cache[id]={t:Date.now(),d}; }
+      if(!H||Date.now()-H.t>120000){ let d; try{ d=await fetchAll(()=>sb.from('acao_historico').select('matricula,campo,de,para,origem,em').eq('acao_id',id).is('arquivado_lote',null).order('em')); }catch(_){ d=await fetchAll(()=>sb.from('acao_historico').select('matricula,campo,de,para,origem,em').eq('acao_id',id).order('em')); } H=S.sla.cache[id]={t:Date.now(),d}; }
       if(S.tab!=='sla'||!$('sla_'+id)) return;
       S.slaR[id]=slaCalc(id,H.d); $('sla_'+id).innerHTML=slaResumo(id);
     }catch(e){ $('sla_'+id)&&($('sla_'+id).innerHTML=`<div class="msg err">${esc(e.message||e)}</div>`); }
@@ -3357,6 +3358,58 @@ const HIST_ROT={plano_acao:'plano de ação',atuacao_det:'informações da trata
 </script>
 <script>
 /* =====================================================================
+   ZERAR BASE DA AÇÃO (novo ciclo) · só gestão
+   Antes de apagar, tudo vai para acao_arquivo / acao_ciclos (SQL 30).
+   ===================================================================== */
+/* histórico do ciclo atual (se o SQL 30 ainda não rodou, cai para o histórico completo) */
+async function histAtual(q){ const r=await q().is('arquivado_lote',null); return r.error?await q():r; }
+function zerarAcao(id){
+  const L=S.acao.filter(r=>r.acao_id===id);
+  if(!L.length) return toast('A base desta ação já está vazia.',true);
+  const at=L.filter(r=>r.status_atuacao||(r.observacao||'').trim()||r.data_agendamento||!['Não iniciado','Em atuação'].includes(r.status)).length;
+  modal(`<div class="modal sm"><div class="mh"><div><h3>↺ Zerar base · ${esc(NOME_ACAO_L?.[id]||NOME_ACAO[id])}</h3><p>Começar a ação do zero no novo ciclo</p></div><button class="x" onclick="closeModal()">×</button></div>
+  <div class="mb">
+    <div class="zr-n"><div><b>${int(L.length)}</b><span>matrículas na base</span></div><div><b>${int(at)}</b><span>com atuação</span></div><div><b>${money(L.reduce((s,r)=>s+(+r.valor||0),0))}</b><span>em valor</span></div></div>
+    <div class="msg info" style="margin:12px 0">O que acontece:<br>• A base e as atuações saem da tela: a ação fica <b>vazia</b> para subir a base nova.<br>• <b>Nada se perde:</b> tudo fica guardado em <b>Gestão › Cargas › Ciclos encerrados</b>, para baixar quando quiser.<br>• No ciclo novo, o Atuar e o SLA começam do zero. O Controle de atuação continua mostrando as atuações já feitas.</div>
+    <label style="display:flex;gap:8px;align-items:center;font-size:13px"><input type="checkbox" id="zr_x" checked> Baixar o Excel da base com as atuações antes de zerar</label>
+    <div class="fld" style="margin-top:12px"><label>Para confirmar, digite <b>ZERAR</b></label><input id="zr_c" autocomplete="off" oninput="$('zr_ok').disabled=this.value.trim().toUpperCase()!=='ZERAR'"></div>
+  </div>
+  <div class="mf"><button class="btn sec" onclick="closeModal()">Cancelar</button><button class="btn bad" id="zr_ok" disabled onclick="zerarOk(${id})">Zerar base</button></div></div>`);
+}
+async function zerarOk(id){
+  $('zr_ok').disabled=true; $('zr_ok').textContent='Zerando…';
+  if($('zr_x').checked){ const bk={f:S.f,sel:S.acaoSel,ver:S.ver}; S.f={...S.f,q:'',k:'',motivo:''}; F_MULTI.forEach(k=>S.f[k]=[]); S.ver=''; S.acaoSel=id;
+    try{ exportAcao(); }catch(e){ console.error(e); } S.f=bk.f; S.acaoSel=bk.sel; S.ver=bk.ver; }
+  const {data,error}=await sb.rpc('fn_zerar_acao',{p_acao:id});
+  if(error){ $('zr_ok').disabled=false; $('zr_ok').textContent='Zerar base'; return toast(error.message.includes('fn_zerar_acao')?'Rode o SQL 30 no Supabase antes de zerar.':error.message,true); }
+  closeModal(); if(S.sla&&S.sla.cache) delete S.sla.cache[id];
+  toast(`Base zerada · ${int(data.matriculas)} matrículas guardadas em Ciclos encerrados`);
+  await Promise.all([reload('acao'),loadCiclos()]); render();
+}
+/* ---------- Gestão › Cargas · ciclos encerrados ---------- */
+async function loadCiclos(){ if(!S.gestao) return; try{ const {data,error}=await sb.from('acao_ciclos').select('*').order('arquivado_em',{ascending:false}); S.ciclos=error?null:(data||[]); }catch(_){ S.ciclos=null; } }
+function ciclosHTML(){
+  if(S.ciclos==null) return '';
+  return `<div class="card" style="grid-column:1/-1"><h3>↺ Ciclos encerrados</h3><p>Bases zeradas pela gestão. Tudo o que estava na ação (atuações, observações, datas) fica guardado aqui.</p>
+    ${S.ciclos.length?`<div class="scroll"><table><thead><tr><th>Ação</th><th>Zerada em</th><th>Por</th><th class="r">Matrículas</th><th class="r">Com atuação</th><th></th></tr></thead><tbody>
+      ${S.ciclos.map(c=>`<tr><td><b>${esc((typeof NOME_ACAO_L!=='undefined'&&NOME_ACAO_L[c.acao_id])||NOME_ACAO[c.acao_id]||c.nome||'Ação '+c.acao_id)}</b></td><td>${fdt(c.arquivado_em)}</td><td>${esc(nomeDeEmail?nomeDeEmail(c.arquivado_por,c.arquivado_por):c.arquivado_por)}</td>
+        <td class="r">${int(c.matriculas)}</td><td class="r">${int(c.atuadas)}</td><td><button class="btn sm sec" onclick="baixarCiclo('${c.lote}')">⬇ Baixar Excel</button></td></tr>`).join('')}</tbody></table></div>`
+    :'<div class="empty"><b>Nenhuma base zerada ainda</b>Use "↺ Zerar base" dentro de cada ação, no Plano de Atuação.</div>'}</div>`;
+}
+async function baixarCiclo(lote){
+  const c=(S.ciclos||[]).find(x=>x.lote===lote); toast('Preparando o Excel…');
+  const L=await fetchAll(()=>sb.from('acao_arquivo').select('dados').eq('lote',lote).order('id'));
+  const det=r=>{ const d=r.atuacao_det||{}; return Object.entries(d).map(([k,v])=>`${(typeof campoDef==='function'&&campoDef(k)?.rotulo)||k}: ${v}`).join(' · '); };
+  const rows=L.map(({dados:r})=>({Matrícula:r.matricula,Cliente:r.cliente,Executivo:r.executivo,Carteira:r.carteira||'',Valor:+r.valor||0,Vencimento:r.vencimento?fdate(r.vencimento):'',
+    'Base / referência':r.base_origem||'',Status:r.status,'Status de atuação':r.status_atuacao||'','Plano de ação':r.acao_id!==1?(r.plano_acao||''):'','Informações da tratativa':det(r),
+    'Data agendamento':r.data_agendamento?fdate(r.data_agendamento):'','Novo vencimento':r.novo_vencimento?fdate(r.novo_vencimento):'','Ação do executivo':r.acao_executivo||'',
+    Observação:r.observacao||'','Atualizado em':r.atualizado_em?fdt(r.atualizado_em):'','Atualizado por':r.atualizado_por||''}));
+  const ws=XLSX.utils.json_to_sheet(rows), wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Ciclo');
+  XLSX.writeFile(wb,`Ciclo_${(NOME_ACAO[c?.acao_id]||'acao').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\W+/g,'_')}_zerado_${(c?.arquivado_em||'').slice(0,10)}.xlsx`);
+}
+</script>
+<script>
+/* =====================================================================
    GESTÃO · CARGAS E USUÁRIOS
    ===================================================================== */
 S.gtab='cargas';
@@ -3370,7 +3423,7 @@ function dropBox(id,label,accept,fn){ return `<label class="drop">${label}<input
 function ultCarga(tipo){ const c=S.cargas.find(c=>c.tipo===tipo||(tipo==='procx'&&c.tipo==='carteira_mensal'));
   return c?`Última: ${esc(c.arquivo)} · ${compLbl(c.competencia)} · ${int(c.linhas)} linhas · ${fdt(c.enviado_em)}`:'Ainda não enviada'; }
 function cargasHTML(){
-  return `<div class="upl">
+  return `<div class="upl">${ciclosHTML()}
     <div class="card"><h3>1 · Carteira do mês</h3><p>Planilha da carteira dos executivos com <b>Matrícula</b> e <b>Executivo</b> (e, se tiver, Cliente, Curva, Carteira, Utilização, Situação, Bairro). Define de quem é cada matrícula naquele mês.</p>
       ${dropBox('upCartMes','📎 Anexar carteira do mês (.xlsx / .csv)','.xlsx,.xls,.csv','upArquivo')}
       <p class="mat" style="margin-top:8px">${ultCarga('carteira_exec')}</p></div>
