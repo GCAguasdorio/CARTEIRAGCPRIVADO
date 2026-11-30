@@ -973,18 +973,19 @@ function viewCobranca(){
     <div class="chips">${bases.map(b=>{ const n=all.filter(r=>(r.base_origem||'').trim()===b).length; return `<button class="chip ${fon('base',b)?'on':''}" onclick="setF('base','${esc(b)}')">${esc(b)} <span class="n">${n}</span></button>`; }).join('')}</div></div>
   ${kAviso()}<div id="acaoTb">${cobTable(rows)}</div>`;
 }
+const nFat = r => ((r.dados_origem&&r.dados_origem.faturas)||[]).length;
 function cobTable(rows){
   if(!rows.length) return `<div class="card empty"><b>Nenhuma matrícula encontrada</b>Ajuste os filtros acima.</div>`;
   const ge=verExec();
   return `<div class="scroll"><table class="fix"><thead><tr><th>Cliente / matrícula</th>${ge?'<th>Executivo</th>':''}<th>Carteira</th><th>Vencimento</th><th class="r">Valor</th><th class="r">Aging</th><th>Perfil</th>
     <th>Base</th><th>Status de atuação</th><th>Agendamento</th><th>Observação</th><th>Outras ações</th></tr></thead><tbody>
     ${rows.map(r=>`<tr><td><div class="fc"><div class="fci"><span class="cli" title="${esc(r.cliente)}">${esc(r.cliente)}</span><span class="mat">${r.matricula}${r.sit_ligacao==='Cortada'?' · <span class="sit-c">Cortada</span>':''}</span></div><button class="btn sm" onclick="openAtuar(2,${r.matricula})">Atuar</button></div></td>${ge?`<td>${pessoa(r.executivo)}</td>`:''}
-      <td>${esc(r.carteira||'—')}</td><td>${fdate(r.vencimento)}</td><td class="r num">${money2(r.valor)}</td><td class="r num">${r.aging!=null?int(r.aging)+' d':'—'}</td>
+      <td>${esc(r.carteira||'—')}</td><td>${fdate(r.vencimento)}</td><td class="r num">${money2(r.valor)}${nFat(r)>1?`<br><span class="mat" title="${esc((r.dados_origem.faturas||[]).map(x=>money2(x.valor)).join(' + '))}">${nFat(r)} faturas</span>`:''}</td><td class="r num">${r.aging!=null?int(r.aging)+' d':'—'}</td>
       <td>${esc(r.perfil_pagamento||'—')}</td>
       <td>${esc((r.base_origem||'—').trim())}</td>
       <td class="wrap-c">${r.status_atuacao?`<b>${esc(r.status_atuacao)}</b>`:'<span class="pill st-0">Sem atuação</span>'}${!['Não iniciado','Em atuação','Pagamento identificado','Acordo aceito'].includes(r.status)?`<br>${stPill(r.status)}`:''}</td>
       <td>${fdate(r.data_agendamento)}</td><td class="wrap-c obs-td">${obsCell(r)}</td><td class="wrap-c">${outrasBases(r.matricula,2)}</td></tr>`).join('')}
-  </tbody></table></div><p class="mat" style="margin-top:8px">${rows.length} matrícula(s) · ${money2(rows.reduce((s,r)=>s+(+r.valor||0),0))}</p>`;
+  </tbody></table></div><p class="mat" style="margin-top:8px">${rows.length} matrícula(s)${rows.some(r=>nFat(r)>1)?` · ${int(rows.reduce((s,r)=>s+Math.max(1,nFat(r)),0))} faturas`:''} · ${money2(rows.reduce((s,r)=>s+(+r.valor||0),0))}</p>`;
 }
 
 /* ---------- Lacuna de Vencimento ---------- */
@@ -1384,7 +1385,7 @@ function exportAcao(){
   else if(S.acaoSel==='saldo'){ nome='Saldo_de_Contas';
     out=rows.map(r=>({Matrícula:r.matricula,Cliente:r.cliente,Executivo:r.executivo,Carteira:r.carteira,'Saldo vencido':+r.saldo_vencido||0,'Notas vencidas':r.notas_vencidas,'Vencimento mais antigo':r.venc_mais_antigo,'Tipo de fatura':r.tipo_boleto,Aging:r.aging,Faixa:r.faixa,Diretoria:r.diretoria,Perfil:r.perfil,Classificação:r.classificacao,Situação:r.situacao,'Atuação em outras bases':ob(r.matricula)})); }
   else if(S.acaoSel===2){ nome='Acao_de_Cobranca';
-    out=rows.map(r=>({Matrícula:r.matricula,Cliente:r.cliente,Executivo:r.executivo,Carteira:r.carteira,Vencimento:r.vencimento,Valor:+r.valor||0,Aging:r.aging,'Perfil de pagamento':r.perfil_pagamento,Base:r.base_origem,'Status de atuação':r.status_atuacao,'Data agendamento':r.data_agendamento,Observação:r.observacao,Status:r.status,'Outras ações':ob(r.matricula),'Atualizado em':fdt(r.atualizado_em)})); }
+    out=rows.map(r=>({Matrícula:r.matricula,Cliente:r.cliente,Executivo:r.executivo,Carteira:r.carteira,Vencimento:r.vencimento,Valor:+r.valor||0,'Qtd faturas':Math.max(1,nFat(r)),'Valores das faturas':(r.dados_origem?.faturas||[]).map(x=>x.valor).join(' + '),Aging:r.aging,'Perfil de pagamento':r.perfil_pagamento,Base:r.base_origem,'Status de atuação':r.status_atuacao,'Data agendamento':r.data_agendamento,Observação:r.observacao,Status:r.status,'Outras ações':ob(r.matricula),'Atualizado em':fdt(r.atualizado_em)})); }
   else { nome='Acao1';
     out=rows.map(r=>({Matrícula:r.matricula,Cliente:r.cliente,Executivo:r.executivo,Base:r.origem,Situação:r.sit_ligacao,
     'Saldo vencido':+r.saldo_vencido||0,'Saldo a vencer':+r.saldo_a_vencer||0,Aging:r.aging,Economias:r.economias,Região:r.regiao,Bairro:r.bairro,
@@ -3831,11 +3832,15 @@ async function upCobranca(file){
       bs:c(['base']),pg:c(['pagoualgoem','pagoualgo']),st:c(['statusatuacao']),da:c(['dataagendamento']),obs:c(['obs']),se:c(['se'])};
     const g=(r,k)=>ix[k]>=0?r[ix[k]]:null, txt=v=>v==null||v===''||v==='#N/A'?null:String(v).trim();
     const exist=Object.fromEntries(S.acao.filter(a=>a.acao_id===2).map(a=>[a.matricula,a]));
-    const novos=[...new Map(rows.map(r=>{ const m=toMat(g(r,'m')); if(!m) return null; const e=exist[m], s=saldoMat(m);
+    // a mesma matrícula pode vir com mais de uma fatura: soma os valores e guarda cada fatura
+    const fat=new Map(); rows.forEach(r=>{ const m=toMat(g(r,'m')); if(!m) return; const l=fat.get(m)||[]; l.push({valor:toNum(g(r,'val'))||0,vencimento:toISO(g(r,'ven'))}); fat.set(m,l); });
+    const qtdFaturas=[...fat.values()].reduce((s,l)=>s+l.length,0), multi=[...fat.values()].filter(l=>l.length>1).length;
+    const novos=[...new Map(rows.map(r=>{ const m=toMat(g(r,'m')); if(!m) return null; const e=exist[m], s=saldoMat(m), fs=fat.get(m)||[];
       const stAt=txt(g(r,'st')), pago=txt(g(r,'se'));
       const sit=s?.situacao==='CORTADA'?'Cortada':s?.situacao==='ATIVA'?'Ativa':(e?.sit_ligacao??null);
       return [m,{acao_id:2,matricula:m,cliente:txt(g(r,'cli')),carteira:txt(g(r,'car')),utilizacao:txt(g(r,'car')),executivo:txt(g(r,'ex')),vencimento:toISO(g(r,'ven')),
-        valor:toNum(g(r,'val')),aging:toNum(g(r,'ag')),perfil_pagamento:txt(g(r,'pf')),base_origem:txt(g(r,'bs')),pagou_mes:txt(g(r,'pg'))||pago,
+        valor:fs.length?Math.round(fs.reduce((t,x)=>t+x.valor,0)*100)/100:toNum(g(r,'val')),aging:toNum(g(r,'ag')),
+        dados_origem:{...(e?.dados_origem||{}),faturas:fs},perfil_pagamento:txt(g(r,'pf')),base_origem:txt(g(r,'bs')),pagou_mes:txt(g(r,'pg'))||pago,
         sit_ligacao:sit,saldo_vencido:s?+s.saldo_vencido:(e?.saldo_vencido??null),regiao:s?.diretoria??e?.regiao??null,
         status_atuacao:e?.status_atuacao??stAt, data_agendamento:e?.data_agendamento??toISO(g(r,'da')), observacao:e?.observacao??txt(g(r,'obs')),
         status:e?e.status:(stAt?'Em atuação':'Não iniciado'), status_origem:e?e.status_origem:'base'}]; }).filter(Boolean)).values()];
@@ -3843,7 +3848,7 @@ async function upCobranca(file){
     let remover=naoVieram.filter(a=>a.status==='Não iniciado'&&!a.status_atuacao);
     if(remover.length && !confirm(`${remover.length} matrícula(s) que já estavam na base NÃO vieram neste arquivo e nunca foram atuadas.\n\nOK = retirar essas matrículas da ação\nCancelar = manter todas (só acrescentar as novas)`)) remover=[];
     const qtdNovas=novos.filter(n=>!exist[n.matricula]).length;
-    if(!confirm(`Ação de Cobrança: ${int(novos.length)} matrículas no arquivo (${int(qtdNovas)} novas).\n${remover.length?`${remover.length} saíram da base e nunca foram atuadas: serão retiradas.\n`:''}${naoVieram.length-remover.length?`${naoVieram.length-remover.length} saíram da base mas já têm atuação: ficam.\n`:''}\nContinuar?`)) return;
+    if(!confirm(`Ação de Cobrança: ${int(novos.length)} matrículas no arquivo (${int(qtdNovas)} novas)${multi?` · ${int(qtdFaturas)} faturas (${multi} matrícula(s) com mais de uma fatura: os valores são somados)`:''}.\n${remover.length?`${remover.length} saíram da base e nunca foram atuadas: serão retiradas.\n`:''}${naoVieram.length-remover.length?`${naoVieram.length-remover.length} saíram da base mas já têm atuação: ficam.\n`:''}\nContinuar?`)) return;
     prog('Gravando Ação de Cobrança…',0);
     await sb.from('acoes').upsert({id:2,nome:'Ação de Cobrança · Frustrantes do mês + Base de Oportunidade',inicio:new Date().toISOString().slice(0,10)},{onConflict:'id',ignoreDuplicates:true});
     for(let i=0;i<novos.length;i+=300){ const {error}=await sb.from('acao_base').upsert(novos.slice(i,i+300),{onConflict:'acao_id,matricula'}); if(error) throw error; prog('Gravando Ação de Cobrança…',Math.min(i+300,novos.length)/novos.length); }
