@@ -395,6 +395,70 @@
 .ed-uso{font-size:11px;color:#1f7a45;font-weight:600}.ed-uso.zero{color:#a0a9b6}
 @media(max-width:800px){.ed-t{grid-template-columns:1fr}}
 .zr-n{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.zr-n div{background:#f4f7fb;border-radius:12px;padding:10px 12px}.zr-n b{display:block;font-size:20px;color:var(--ink)}.zr-n span{font-size:12px;color:var(--mute)}
+.ev-list{display:flex;flex-direction:column;gap:6px}
+.ev{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:#fbfcfe}
+.ev .ic{font-size:16px}.ev .link{font-weight:600;text-align:left;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev .x.sm{width:26px;height:26px;font-size:16px}
+
+/* painéis no estilo dos slides */
+.eyebrow{font-size:11px;letter-spacing:.14em;font-weight:800;color:#2f5f93;text-transform:uppercase}
+.dash-t{font-family:var(--font-display);font-size:24px;margin:4px 0 2px;color:var(--navy,#0b2545)}
+.big-bar{margin:14px 0 6px}.bb-l{font-size:12.5px;color:var(--mute);margin-bottom:6px}
+.pbar{height:9px;border-radius:999px;background:#e8eef6;overflow:hidden}.pbar i{display:block;height:100%;border-radius:999px;background:#7fa7d8}
+.pbar i.bad{background:#eeb0b6}.pbar i.mid{background:#f5c992}
+.big-bar .pbar{height:12px}
+.kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}
+.kx{background:#eef3fa;border-radius:12px;padding:12px 14px}.kx b{display:block;font-size:24px;color:var(--navy,#0b2545);font-family:var(--font-display)}
+.kx span{font-size:12px;color:var(--mute)}.kx.ok b{color:#2c6fb0}.kx.warn b{color:#b06a1c}.kx.bad b{color:#b8484f}
+.dash-2{display:grid;grid-template-columns:minmax(260px,1fr) minmax(340px,1.3fr);gap:22px;margin-top:6px}
+@media(max-width:900px){.dash-2{grid-template-columns:1fr}}
+.ind-row{margin-bottom:12px}.ir-h{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:4px}.ir-h span{color:var(--mute);font-size:12px}.ir-h em{color:#b8484f;font-style:normal}
+.ex-tb td{padding:7px 8px}.ex-tb .pbar{margin-bottom:2px}
+.sit-pill{display:inline-block;border:1.5px solid;border-radius:999px;padding:2px 10px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.sit-pill.ok{color:#2c6fb0;border-color:#2c6fb0}.sit-pill.warn{color:#b06a1c;border-color:#e0a25c}.sit-pill.bad{color:#b8484f;border-color:#b8484f}
+
+.pbar.dual{position:relative}.pbar.dual i{position:absolute;left:0;top:0;bottom:0}.pbar.dual i.prev{background:#d6e3f3}
+.ap-btn{background:linear-gradient(135deg,#0b2545,#1f6fb2)!important}
+/* modo APRESENTAR */
+body.ap-aberto{overflow:hidden}
+#apOv{position:fixed;inset:0;z-index:9999;overflow:auto;background:radial-gradient(1200px 600px at 10% -10%,#1b4f86 0%,transparent 60%),linear-gradient(160deg,#0a1f3c,#0d2b52 55%,#0a1f3c);color:#fff;padding:28px 34px 40px;font-family:Inter,system-ui,sans-serif}
+.ap-top{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.ap-top h1{font-family:var(--font-display);font-size:34px;margin:0;flex:1;letter-spacing:-.01em}
+.ap-live{display:flex;align-items:center;gap:8px;font-weight:800;font-size:12px;letter-spacing:.18em;background:rgba(242,139,130,.16);color:#ffb4ad;padding:6px 12px;border-radius:999px}
+.ap-live .dot{width:9px;height:9px;border-radius:50%;background:#ff6b5e;animation:apPulse 1.4s infinite}
+@keyframes apPulse{0%{box-shadow:0 0 0 0 rgba(255,107,94,.7)}70%{box-shadow:0 0 0 10px rgba(255,107,94,0)}100%{box-shadow:0 0 0 0 rgba(255,107,94,0)}}
+.ap-clock{color:#a9c4e6;font-size:14px;text-transform:capitalize}
+.ap-ctl{display:flex;gap:8px}.ap-ctl button{all:unset;cursor:pointer;padding:8px 14px;border-radius:10px;background:rgba(255,255,255,.1);font-size:13px;font-weight:600}.ap-ctl button:hover{background:rgba(255,255,255,.2)}
+.ap-sum{display:grid;grid-template-columns:repeat(3,auto) 1fr;gap:14px;margin:22px 0 24px;align-items:stretch}
+.ap-k{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:14px 20px;min-width:170px}
+.ap-k b{display:block;font-size:34px;font-family:var(--font-display)}.ap-k span{color:#a9c4e6;font-size:13px}
+.ap-k.wide{display:flex;flex-direction:column;justify-content:center;gap:8px}.ap-k .pbar{background:rgba(255,255,255,.12);height:14px}.ap-k .pbar i{background:linear-gradient(90deg,#5FC1F0,#9BE2A5)}
+.ap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.ap-card{position:relative;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:18px 14px 14px;text-align:center;transition:transform .4s,box-shadow .4s,opacity .4s}
+.ap-card.top{background:linear-gradient(180deg,rgba(95,193,240,.18),rgba(255,255,255,.06));border-color:rgba(95,193,240,.45)}
+.ap-card.zero{opacity:.55}.ap-card.zero .avatar{filter:grayscale(.85)}
+.ap-card.pop{animation:apPop 1.2s ease}
+@keyframes apPop{0%{transform:scale(1)}20%{transform:scale(1.08);box-shadow:0 0 0 4px rgba(155,226,165,.8),0 20px 50px rgba(0,0,0,.35)}100%{transform:scale(1)}}
+.ap-av{position:relative;display:inline-block}.ap-av .avatar{border:3px solid rgba(255,255,255,.85);box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.ap-med{position:absolute;right:-8px;bottom:-4px;font-size:28px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}
+.ap-nm{font-weight:700;font-size:15px;margin-top:10px}
+.ap-n{font-family:var(--font-display);font-size:44px;line-height:1.05;margin:4px 0 6px}
+.ap-vs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;min-height:24px}
+.ap-vs i.v{font-style:normal;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#2fb36b;color:#fff;font-size:12px;font-weight:900}
+.ap-vs i.v.novo{animation:apV .7s backwards cubic-bezier(.2,1.6,.4,1)}
+@keyframes apV{0%{transform:scale(0) rotate(-90deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+.ap-vs .mais{font-size:12px;color:#bfe6c9;font-weight:700;align-self:center}
+.ap-os{font-size:12px;font-weight:700;background:rgba(242,179,107,.22);color:#ffd39e;border-radius:999px;padding:2px 8px;align-self:center}
+.ap-g{font-size:11.5px;color:#a9c4e6;margin-top:8px;min-height:15px}
+.ap-plus{position:absolute;top:10px;right:14px;font-weight:900;font-size:22px;color:#9BE2A5;animation:apUp 2.2s forwards}
+@keyframes apUp{0%{opacity:0;transform:translateY(10px)}20%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+#apToasts{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);display:flex;flex-direction:column;gap:10px;align-items:center;z-index:10000}
+.ap-toast{display:flex;gap:12px;align-items:center;background:#fff;color:#0b2545;border-radius:999px;padding:8px 22px 8px 8px;font-size:16px;box-shadow:0 14px 40px rgba(0,0,0,.35);animation:apIn .5s cubic-bezier(.2,1.4,.4,1)}
+.ap-toast.sai{transition:.6s;opacity:0;transform:translateY(20px)}
+@keyframes apIn{from{opacity:0;transform:translateY(30px) scale(.9)}to{opacity:1;transform:none}}
+#apOv i.cf{position:fixed;top:-12px;width:9px;height:14px;border-radius:2px;animation:apCf linear forwards;z-index:9998}
+@keyframes apCf{to{top:105vh;transform:rotate(720deg) translateX(40px)}}
+@media(max-width:900px){.ap-sum{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -634,18 +698,23 @@ async function start(){
   S.user=session.user;
   const {data:me,error}=await sb.from('usuarios').select('*').eq('email',S.user.email.toLowerCase()).maybeSingle();
   if(error||!me){ $('login').classList.remove('hidden'); $('lmsg').innerHTML='<div class="msg err">Seu usuário não está ativo na Carteira Viva. Fale com a gestão.</div>'; await sb.auth.signOut(); return; }
-  S.me=me; S.gestao=me.papel==='gestao'; S.validaPlr=!!me.valida_plr;
+  S.me=me; S.gestao=me.papel==='gestao'; S.validaPlr=!!me.valida_plr; S.soPlr=me.papel==='plr'; if(S.soPlr) S.tab='plr';
   if(S.user.user_metadata?.trocar_senha) S.trocarSenha=true;
   $('login').classList.add('hidden'); $('appRoot').classList.remove('hidden');
   $('whoLine').innerHTML=esc((S.gestao?'Gestão · ':'')+me.nome+' · '+(me.email||''))+' · <button class="link" style="color:#BFE0F5" onclick="openTrocaSenha(false)">Trocar senha</button>';
   $('main').innerHTML='<div class="loading"><div class="spin"></div>Carregando sua carteira…</div>';
   await loadAll();
-  const h=location.hash.slice(1); if(h) S.tab=h;
+  const h=location.hash.slice(1); if(h&&!S.soPlr) S.tab=h;
   render();
   if(S.trocarSenha) openTrocaSenha(true);
   if(S.gestao && typeof syncPainelTime==='function') setTimeout(()=>syncPainelTime(true),1500);
 }
 async function loadAll(){
+  if(S.soPlr){ // acesso só às Metas PLR: carrega apenas o necessário
+    const [just,plr,consumo]=await Promise.all([fetchAll(()=>sb.from('plr_justificativas').select('*').order('enviado_em',{ascending:false})),fetchAll(()=>sb.from('plr_resultados').select('*')),fetchAll(()=>sb.from('plr_consumo').select('*').order('competencia'))]);
+    Object.assign(S,{acao:[],recup:[],cargas:[],just,plr,consumo,saldo:[],acoes:[],cobs:{},cedoc:[],ferias:[]}); idxSaldo(); await loadMetasInd();
+    try{ const fx=await fetchAll(()=>sb.from('fotos_executivos').select('executivo,foto')); S.fotos=Object.fromEntries(fx.map(f=>[f.executivo,f.foto])); }catch(_){ S.fotos={}; }
+    S.loaded=true; return; }
   const [acao,recup,just,plr,cargas,consumo]=await Promise.all([
     fetchAll(()=>sb.from('acao_base').select('*').order('saldo_vencido',{ascending:false,nullsFirst:false})),
     fetchAll(()=>sb.from('recuperacoes').select('*').order('criado_em',{ascending:false})),
@@ -660,7 +729,7 @@ async function loadAll(){
   idxSaldo();
   try{ const {data}=await sb.from('acoes').select('*'); S.acoes=data||[]; }catch(_){ S.acoes=[]; }
   try{ const co=await fetchAll(()=>sb.from('carteira_obs').select('*').order('matricula')); S.cobs=Object.fromEntries(co.map(x=>[x.matricula,x])); }catch(_){ S.cobs={}; }
-  await loadCedoc(); await loadFerias(); await loadCobCfg(); await loadCiclos();
+  await loadCedoc(); await loadFerias(); await loadCobCfg(); await loadCiclos(); await loadMetasInd();
   if(typeof carregaPerfilCart==='function') await carregaPerfilCart();
   try{ const fx=await fetchAll(()=>sb.from('fotos_executivos').select('executivo,foto')); S.fotos=Object.fromEntries(fx.map(f=>[f.executivo,f.foto])); }catch(_){ S.fotos={}; }
   S.loaded=true;
@@ -685,9 +754,10 @@ function execList(){
    RENDER
    ===================================================================== */
 function tabsDef(){
+  if(S.soPlr) return [['plr','Metas PLR',metasMinhasPend()]];
   const pendR=S.recup.filter(r=>r.status==='Pendente').length, pendJ=S.just.filter(j=>j.status==='Pendente').length;
   const t=[['acao','Plano de Atuação'],['carteira','Carteira'],['recup','Recuperação de Cortados'],['cedoc','CEDOC',(S.gestao&&!execFoco())?0:cedPend()],['cadpes','Cadastral & Pesquisa'],['plr','Metas PLR']];
-  if(S.gestao){ t.splice(1,0,['gerencial','Visão Gerencial'],['sla','SLAs'],['ctl','Controle de atuação']); t.push(['aprov','Aprovações', pendR+(S.validaPlr?pendJ:0)],['gestao','Gestão']); }
+  if(S.gestao){ t.splice(1,0,['gerencial','Visão Gerencial'],['sla','SLAs'],['ctl','Controle de atuação']); t.push(['aprov','Aprovações', pendR+(S.validaPlr?pendJ:0)+metasPend()],['gestao','Gestão']); }
   return t;
 }
 function go(tab){ S.tab=tab; history.replaceState(null,'','#'+tab); render(); window.scrollTo({top:0,behavior:'smooth'}); }
@@ -740,10 +810,10 @@ function renderHero(){
     <div class="hero-id">${quem?av(quem,84,'box-shadow:0 0 0 3px rgba(255,255,255,.9),0 0 0 7px rgba(95,193,240,.35)'):''}
      <div><h1>${greeting()}, ${esc(nome)}</h1>
       ${time.length?`<div class="time-strip">${time.map(x=>`<button onclick="setVer('${esc(x)}')" title="Ver como ${esc(x)}">${av(x,38)}</button>`).join('')}</div>`:''}
-      <p class="lead">${e&&S.gestao?'Visão do executivo · ':''}${S.gestao&&!e?'Visão geral da gestão · clique numa foto para ver a visão do executivo · ':''}Sua carteira em um só lugar: plano de atuação, acompanhamento mensal, recuperação de cortados e metas PLR. Ações: <b style="color:#fff">${int(new Set(ac.map(r=>r.matricula)).size)} matrículas</b> em atuação.</p></div></div>
+      <p class="lead">${e&&S.gestao?'Visão do executivo · ':''}${S.gestao&&!e?'Visão geral da gestão · clique numa foto para ver a visão do executivo · ':''}${S.soPlr?'Suas metas PLR: anexe as evidências e acompanhe a validação da gestão.<!--':''}Sua carteira em um só lugar: plano de atuação, acompanhamento mensal, recuperação de cortados e metas PLR. Ações: <b style="color:#fff">${int(new Set(ac.map(r=>r.matricula)).size)} matrículas</b> em atuação.${S.soPlr?'-->':''}</p></div></div>
     <div class="hero-chips">
-      <div class="hchip"><div class="l">Matrículas atuadas</div><div class="v">${ac.length?pct(atu/ac.length,0):'—'}</div></div>
-      <div class="hchip"><div class="l">Metas PLR atingidas</div><div class="v">${plr.n?`${plr.ok}/${plr.n}`:'—'}</div></div>
+      ${S.soPlr?`<div class="hchip"><div class="l">Metas individuais</div><div class="v">${(S.metasInd||[]).filter(m=>['Atingida','Justificada'].includes(m.status)).length}/${(S.metasInd||[]).length}</div></div>`:`<div class="hchip"><div class="l">Matrículas atuadas</div><div class="v">${ac.length?pct(atu/ac.length,0):'—'}</div></div>`}
+      ${S.soPlr&&!plr.n?`<div class="hchip"><div class="l">Em análise</div><div class="v">${(S.metasInd||[]).filter(m=>m.status==='Em análise').length}</div></div>`:`<div class="hchip"><div class="l">Metas PLR atingidas</div><div class="v">${plr.n?`${plr.ok}/${plr.n}`:'—'}</div></div>`}
     </div>`;
 }
 </script>
@@ -2158,17 +2228,20 @@ function viewPlr(){
       </tbody></table></div><p class="note mat" style="margin-top:8px">Fonte: ${fonteInd(i)}. ${S.gestao?'Clique numa célula para ajustar realizado/meta.':''}</p>`;
   }
   const J=doExec(S.just);
-  return `<div class="sec-h"><div><h2>Acompanhamento das Metas PLR</h2><p>Atualização Cadastral · Pesquisa de Satisfação · Arrecadação · Consumo Estratégico</p></div>
+  const temFixas = !S.soPlr || [...S.plr,...S.consumo].some(r=>r.executivo===e);
+  return `${S.gestao&&!e?plrDashHTML():''}<div class="sec-h"><div><h2>Acompanhamento das Metas PLR</h2><p>${S.soPlr?'Suas metas individuais e, se houver, as metas mensais':'Atualização Cadastral · Pesquisa de Satisfação · Arrecadação · Consumo Estratégico'}</p></div>
     <div class="acts"><select class="sel" onchange="S.plrAno=+this.value;render()">${anos.map(a=>`<option ${a===S.plrAno?'selected':''}>${a}</option>`).join('')}</select></div></div>
-  <div id="plrAcum"><div class="card"><div class="loading"><div class="spin"></div>Buscando Atualização Cadastral e Pesquisa…</div></div></div>
-  <div class="card" style="padding-bottom:16px"><h2>Metas mensais</h2><p class="sub">Arrecadação e Consumo Estratégico, mês a mês</p></div>
-  ${legend}${tb}
+  ${S.soPlr?metasIndHTML():''}
+  ${S.soPlr?'':`<div id="plrAcum"><div class="card"><div class="loading"><div class="spin"></div>Buscando Atualização Cadastral e Pesquisa…</div></div></div>`}
+  ${temFixas?`<div class="card" style="padding-bottom:16px"><h2>Metas mensais</h2><p class="sub">Arrecadação e Consumo Estratégico, mês a mês</p></div>
+  ${legend}${tb}`:''}
+  ${S.soPlr?'':metasIndHTML()}
   ${!e&&S.plrInd==='consumo'?consumoTimeHTML():''}
-  <div class="sec-h" style="margin-top:22px"><div><h2 style="font-size:18px">Justificativas de não atingimento</h2><p>Validadas e aprovadas por Tayene ou Day</p></div></div>
+  <div style="${S.soPlr&&!J.length?'display:none':''}">  <div class="sec-h" style="margin-top:22px"><div><h2 style="font-size:18px">Justificativas de não atingimento</h2><p>Validadas e aprovadas por Tayene ou Day</p></div></div>
   ${J.length?`<div class="scroll"><table><thead><tr><th>Mês</th>${S.gestao&&!execFoco()?'<th>Executivo</th>':''}<th>Indicador</th><th>Motivo</th><th>Descrição</th><th>Status</th><th>Parecer</th>${S.gestao?'<th></th>':''}</tr></thead><tbody>
     ${J.map(j=>`<tr><td>${compLbl(j.competencia)}</td>${S.gestao&&!execFoco()?`<td>${pessoa(j.executivo)}</td>`:''}<td>${IND[j.indicador]?.nome||j.indicador}</td><td>${esc(j.motivo)}</td><td class="wrap-c">${esc(j.descricao||'—')}</td>
       <td><span class="pill ${j.status==='Aprovada'?'st-3':j.status==='Rejeitada'?'st-4':'st-5'}">${j.status}</span></td><td class="wrap-c">${esc(j.parecer||'')}${j.validado_por?`<br><span class="mat">${esc(j.validado_por)} · ${fdate(j.validado_em)}</span>`:''}</td>${S.gestao?`<td><button class="btn sec sm" onclick="plrClick('${esc(j.executivo)}','${j.competencia}','${j.indicador}')">Editar</button></td>`:''}</tr>`).join('')}</tbody></table></div>`
-  :'<div class="card empty"><b>Nenhuma justificativa enviada</b>Quando uma meta não for atingida, clique na célula vermelha para justificar.</div>'}`;
+  :'<div class="card empty"><b>Nenhuma justificativa enviada</b>Quando uma meta não for atingida, clique na célula vermelha para justificar.</div>'}</div>`;
 }
 function fonteInd(k){ if(k==='consumo'&&S.consumo.length) return 'Planilha PLR Consumo Estratégico · total analisado / meta do mês'; const s=new Set(S.plr.filter(r=>r.indicador===k&&r.fonte).map(r=>r.fonte)); return s.size?[...s].join(', '):({cadastral:'Plataforma de Atualização Cadastral',pesquisa:'Plataforma de Pesquisa de Satisfação',arrecadacao:'Painel Time',consumo:'Planilha de Consumo Estratégico'}[k]); }
 function plrClick(e,c,i){
@@ -2237,9 +2310,10 @@ async function savePlrCell(e,c,i){
    APROVAÇÕES (gestão)
    ===================================================================== */
 function viewAprov(){
-  const R=doAtu(S.recup).filter(r=>r.status==='Pendente'), J=doExec(S.just).filter(j=>j.status==='Pendente');
+  const R=doAtu(S.recup).filter(r=>r.status==='Pendente'), J=doExec(S.just).filter(j=>j.status==='Pendente'), MI=(S.metasInd||[]).filter(m=>m.status==='Em análise'&&podeValidar(m));
   const hist=doAtu(S.recup).filter(r=>r.status!=='Pendente').slice(0,12);
   return `<div class="sec-h"><div><h2>Aprovações</h2><p>Recuperação de cortados e justificativas de PLR</p></div></div>
+  ${MI.length?`<div class="card" style="margin-bottom:16px"><h3>Metas individuais para validar <small>${MI.length}</small></h3><div class="scroll"><table><tbody>${MI.map(m=>`<tr style="cursor:pointer" onclick="metaAbrir(${m.id})"><td>${pessoa(m.pessoa)}</td><td>${compLbl(m.competencia)}</td><td><b>${esc(m.titulo)}</b>${m.meta?`<br><span class="mat">meta ${esc(m.meta)} · realizado ${esc(m.realizado||'—')}</span>`:''}</td><td class="r">${evDe(m.id).length} evidência(s)</td><td><button class="btn sm">Validar</button></td></tr>`).join('')}</tbody></table></div></div>`:''}
   <div class="card"><h3>Recuperações de cortados pendentes <small>${R.length}</small></h3>
   ${R.length?`<div class="cases">${R.map(r=>`<div class="case ${r.caso_sucesso?'suc':''}">${caseCard(r).replace(/^<div class="case[^>]*>/,'').replace(/<div class="foot">[\s\S]*$/,'')}
     <div class="fld" style="margin:4px 0 0"><label>Data de religação</label><input type="date" id="dr_${r.id}"></div>
@@ -2498,6 +2572,7 @@ function viewCtl(){
     <label class="mat" style="display:flex;gap:6px;align-items:center">De <input type="date" class="sel" value="${S.ctl.de}" onchange="S.ctl.de=this.value;$('ctlBox').innerHTML=ctlHTML()"></label>
     <label class="mat" style="display:flex;gap:6px;align-items:center">Até <input type="date" class="sel" value="${S.ctl.ate}" onchange="S.ctl.ate=this.value;$('ctlBox').innerHTML=ctlHTML()"></label>
     <button class="btn" onclick="exportCtl()">⬇ Exportar relatório (Excel)</button>
+    <button class="btn ap-btn" onclick="apresentar()" title="Tela ao vivo com as fotos e as atuações do time">▶ Apresentar</button>
   </div>
   <div id="ctlBox"><div class="loading"><div class="spin"></div>Carregando atuações…</div></div>`;
 }
@@ -2509,9 +2584,10 @@ async function afterCtl(){
         fetchAll(()=>sb.from('recuperacoes').select('*').order('criado_em')),
         fetchAll(()=>sb.from('carteira_obs').select('*').order('atualizado_em'))]);
       let ch=[]; try{ ch=await fetchAll(()=>sb.from('cedoc_historico').select('*').order('em')); }catch(_){}
-      S.ctl.dados=ctlMonta(h,rc,co,ch); S.ctl.t=Date.now();
+      const X=await loadExterno(null);
+      S.ctl.dados=[...ctlMonta(h,rc,co,ch),...extEventos(X)].sort((a,b)=>a.em-b.em); S.ctl.t=Date.now();
     }
-    if(S.tab==='ctl'&&$('ctlBox')) $('ctlBox').innerHTML=ctlHTML();
+    if(S.tab==='ctl'&&$('ctlBox')){ $('ctlBox').innerHTML=ctlHTML(); drawCtlDash(); }
   }catch(e){ $('ctlBox')&&($('ctlBox').innerHTML=`<div class="msg err">${esc(e.message||e)}</div>`); }
 }
 function nomeDeEmail(em,fallback){
@@ -2538,6 +2614,7 @@ function ctlMonta(hist,recs,cobs,ced=[]){
   return L.filter(a=>!gest.has((a.email||'').toLowerCase())).sort((a,b)=>a.em-b.em);
 }
 const pad2=n=>String(n).padStart(2,'0');
+const nomeTipoCtl = t => NOME_ACAO_CTL[t]||(String(t).startsWith('ext:')?String(t).slice(4):t);
 function diaBR(d){ return `${pad2(d.getDate())}/${pad2(d.getMonth()+1)}/${d.getFullYear()}`; }
 function chavePer(d,per){
   if(per==='mes') return [`${d.getFullYear()}-${pad2(d.getMonth()+1)}`, `${['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][d.getMonth()]}/${String(d.getFullYear()).slice(2)}`];
@@ -2554,22 +2631,22 @@ function ctlFiltrados(){
 function ctlPivot(L,per){
   const pers=new Map(), ex={}, tot={};
   for(const a of L){ const [k,l]=chavePer(a.em,per); pers.set(k,l); const e=a.por||'—';
-    (ex[e]=ex[e]||{t:0,m:new Set(),p:{}}); ex[e].t++; ex[e].m.add(a.tipo+'|'+a.matricula); ex[e].p[k]=(ex[e].p[k]||0)+1; tot[k]=(tot[k]||0)+1; }
+    (ex[e]=ex[e]||{t:0,m:new Set(),p:{}}); ex[e].t+=qtd(a); if(a.matricula) ex[e].m.add(a.tipo+'|'+a.matricula); ex[e].p[k]=(ex[e].p[k]||0)+qtd(a); tot[k]=(tot[k]||0)+qtd(a); }
   const ks=[...pers.keys()].sort(); return {ks,lbl:pers,ex,tot};
 }
 function ctlHTML(){
   const L=ctlFiltrados(); if(!L.length) return '<div class="card empty"><b>Nenhuma atuação no período</b>Ajuste as datas acima.</div>';
   const per=S.ctl.per, {ks,lbl,ex,tot}=ctlPivot(L,per), hoje=chavePer(new Date(),per)[0];
   const exs=Object.entries(ex).sort((a,b)=>b[1].t-a[1].t), ultK=ks.slice(-(per==='dia'?14:per==='sem'?10:12));
-  const porAcao={}; L.forEach(a=>porAcao[a.tipo]=(porAcao[a.tipo]||0)+1);
+  const porAcao={}; L.forEach(a=>porAcao[a.tipo]=(porAcao[a.tipo]||0)+qtd(a));
   const hojeN=tot[hoje]||0, execHoje=exs.filter(([,v])=>v.p[hoje]).length, todosEx=(S.usuarios||[]).filter(u=>u.papel!=='gestao'&&u.ativo!==false&&u.executivo&&(!execFoco()||u.executivo===execFoco()));
   const semHoje=todosEx.filter(u=>!(ex[u.executivo]&&ex[u.executivo].p[hoje]));
   const pl=per==='dia'?'hoje':per==='sem'?'nesta semana':'neste mês';
-  return `<div class="kpis">
-    <div class="k hero-k"><div class="l">Atuações no período</div><div class="v">${int(L.length)}</div><div class="s">${int(new Set(L.map(a=>a.tipo+'|'+a.matricula)).size)} matrículas diferentes · ${diaBR(L[0].em)} a ${diaBR(L.at(-1).em)}</div></div>
+  return `${ctlDashHTML()}<div class="kpis">
+    <div class="k hero-k"><div class="l">Atuações no período</div><div class="v">${int(soma(L))}</div><div class="s">${int(new Set(L.map(a=>a.tipo+'|'+a.matricula)).size)} matrículas diferentes · ${diaBR(L[0].em)} a ${diaBR(L.at(-1).em)}</div></div>
     <div class="k c3"><div class="l">Atuações ${pl}</div><div class="v">${int(hojeN)}</div><div class="s">${int(execHoje)} executivo(s) atuaram</div></div>
     <div class="k c4"><div class="l">Sem atuação ${pl}</div><div class="v">${int(semHoje.length)}</div><div class="s">${semHoje.slice(0,4).map(u=>esc(u.executivo.split(' ')[0])).join(', ')}${semHoje.length>4?'…':''}</div></div>
-    <div class="k"><div class="l">Média por ${per==='dia'?'dia':per==='sem'?'semana':'mês'}</div><div class="v">${(L.length/Math.max(1,ks.length)).toLocaleString('pt-BR',{maximumFractionDigits:1})}</div><div class="s">${int(ks.length)} ${per==='dia'?'dias':per==='sem'?'semanas':'meses'} com atuação</div></div>
+    <div class="k"><div class="l">Média por ${per==='dia'?'dia':per==='sem'?'semana':'mês'}</div><div class="v">${(soma(L)/Math.max(1,ks.length)).toLocaleString('pt-BR',{maximumFractionDigits:1})}</div><div class="s">${int(ks.length)} ${per==='dia'?'dias':per==='sem'?'semanas':'meses'} com atuação</div></div>
   </div>
   <div class="card" style="margin-top:18px"><h3>Atuações por ${per==='dia'?'dia':per==='sem'?'semana':'mês'} <small>últimos ${ultK.length}</small></h3>
     <div class="hbars">${ultK.slice().reverse().map(k=>{ const n=tot[k]||0, mx=Math.max(...ultK.map(x=>tot[x]||0),1); return `<div class="hb" style="cursor:default"><span class="hl">${esc(lbl.get(k))}${k===hoje?' · <b style="color:var(--water)">atual</b>':''}</span><span class="ht"><i style="width:${Math.max(2,n/mx*100)}%;background:${k===hoje?AZ.medio:AZ.forte}"></i></span><span class="hv"><b>${int(n)}</b> atuações</span></div>`; }).join('')}</div></div>
@@ -2577,24 +2654,24 @@ function ctlHTML(){
     <div class="scroll"><table class="fix"><thead><tr><th>Executivo</th><th class="r">Total</th><th class="r">Matrículas</th>${ultK.map(k=>`<th class="r">${esc(lbl.get(k))}</th>`).join('')}</tr></thead><tbody>
     ${exs.map(([e,v])=>`<tr style="cursor:pointer" onclick="ctlDet('${esc(e)}')"><td>${pessoa(e)}</td><td class="r"><b>${int(v.t)}</b></td><td class="r">${int(v.m.size)}</td>${ultK.map(k=>`<td class="r num ${!v.p[k]?'mat':''}">${v.p[k]||'—'}</td>`).join('')}</tr>`).join('')}
     ${semHoje.filter(u=>!ex[u.executivo]).map(u=>`<tr><td>${pessoa(u.executivo)}</td><td class="r sla-ruim">0</td><td class="r">0</td>${ultK.map(()=>'<td class="r mat">—</td>').join('')}</tr>`).join('')}
-    <tr><td><b>Total</b></td><td class="r"><b>${int(L.length)}</b></td><td></td>${ultK.map(k=>`<td class="r"><b>${tot[k]||0}</b></td>`).join('')}</tr></tbody></table></div>
+    <tr><td><b>Total</b></td><td class="r"><b>${int(soma(L))}</b></td><td></td>${ultK.map(k=>`<td class="r"><b>${tot[k]||0}</b></td>`).join('')}</tr></tbody></table></div>
     ${ks.length>ultK.length?`<p class="mat" style="margin-top:6px">A tabela mostra os últimos ${ultK.length}. O Excel traz todos os ${ks.length}.</p>`:''}</div>
-  <div class="card" style="margin-top:18px"><h3>Por ação</h3><div class="hbars">${Object.entries(porAcao).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="hb" style="cursor:default"><span class="hl">${esc(NOME_ACAO_CTL[k]||k)}</span><span class="ht"><i style="width:${n/L.length*100}%;background:${AZ.medio}"></i></span><span class="hv"><b>${int(n)}</b> · ${pct(n/L.length,0)}</span></div>`).join('')}</div></div>`;
+  <div class="card" style="margin-top:18px"><h3>Por ação</h3><div class="hbars">${Object.entries(porAcao).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="hb" style="cursor:default"><span class="hl">${esc(nomeTipoCtl(k))}</span><span class="ht"><i style="width:${n/L.length*100}%;background:${AZ.medio}"></i></span><span class="hv"><b>${int(n)}</b> · ${pct(n/L.length,0)}</span></div>`).join('')}</div></div>`;
 }
 function ctlDet(e){
   const L=ctlFiltrados().filter(a=>a.por===e).sort((a,b)=>b.em-a.em);
   modal(`<div class="modal lg"><div class="mh">${av(e,44)}<div><h3>${esc(e)}</h3><p>${int(L.length)} atuações${S.ctl.de||S.ctl.ate?` · ${S.ctl.de?fdate(S.ctl.de):'início'} a ${S.ctl.ate?fdate(S.ctl.ate):'hoje'}`:' até hoje'}</p></div><button class="x" onclick="closeModal()">×</button></div>
     <div class="mb"><div class="scroll" style="max-height:60vh"><table><thead><tr><th>Data / hora</th><th>Ação</th><th>Matrícula / cliente</th><th>O que registrou</th><th>Observação</th></tr></thead><tbody>
-    ${L.map(a=>`<tr><td class="num">${fdt(a.em.toISOString())}</td><td>${esc(NOME_ACAO_CTL[a.tipo]||a.tipo)}</td><td><span class="cli">${esc(a.cliente)}</span><span class="mat">${a.matricula}</span></td><td class="wrap-c">${esc(a.campos.join(' · ')||a.status||'')}</td><td class="wrap-c">${esc((a.obs||'').slice(0,160))}</td></tr>`).join('')}</tbody></table></div></div></div>`);
+    ${L.map(a=>`<tr><td class="num">${fdt(a.em.toISOString())}</td><td>${esc(nomeTipoCtl(a.tipo))}</td><td><span class="cli">${esc(a.cliente)}</span><span class="mat">${a.matricula}</span></td><td class="wrap-c">${esc(a.campos.join(' · ')||a.status||'')}</td><td class="wrap-c">${esc((a.obs||'').slice(0,160))}</td></tr>`).join('')}</tbody></table></div></div></div>`);
 }
 function exportCtl(){
   const L=ctlFiltrados(); if(!L.length) return toast('Nenhuma atuação no período.',true);
   const wb=XLSX.utils.book_new(), col=(ws,w)=>ws['!cols']=w.map(x=>({wch:x}));
-  const det=L.map(a=>({Data:diaBR(a.em),Hora:`${pad2(a.em.getHours())}:${pad2(a.em.getMinutes())}`,Semana:chavePer(a.em,'sem')[1],Mês:chavePer(a.em,'mes')[1],Executivo:a.por,'Executivo da carteira':a.dono,Ação:NOME_ACAO_CTL[a.tipo]||a.tipo,Matrícula:a.matricula,Cliente:a.cliente,'Status registrado':a.status||'','O que registrou':a.campos.join(' · '),Observação:a.obs||''}));
+  const det=L.map(a=>({Data:diaBR(a.em),Hora:`${pad2(a.em.getHours())}:${pad2(a.em.getMinutes())}`,Semana:chavePer(a.em,'sem')[1],Mês:chavePer(a.em,'mes')[1],Executivo:a.por,'Executivo da carteira':a.dono,Ação:nomeTipoCtl(a.tipo),Matrícula:a.matricula,Cliente:a.cliente,'Status registrado':a.status||'','O que registrou':a.campos.join(' · '),Observação:a.obs||''}));
   for(const [per,nome] of [['dia','Diário'],['sem','Semanal'],['mes','Mensal']]){
     const {ks,lbl,ex,tot}=ctlPivot(L,per);
     const rows=Object.entries(ex).sort((a,b)=>b[1].t-a[1].t).map(([e,v])=>({Executivo:e,Total:v.t,'Matrículas diferentes':v.m.size,...Object.fromEntries(ks.map(k=>[lbl.get(k),v.p[k]||0]))}));
-    rows.push({Executivo:'TOTAL',Total:L.length,'Matrículas diferentes':'',...Object.fromEntries(ks.map(k=>[lbl.get(k),tot[k]||0]))});
+    rows.push({Executivo:'TOTAL',Total:soma(L),'Matrículas diferentes':'',...Object.fromEntries(ks.map(k=>[lbl.get(k),tot[k]||0]))});
     const ws=XLSX.utils.json_to_sheet(rows); col(ws,[26,8,12,...ks.map(()=>12)]); XLSX.utils.book_append_sheet(wb,ws,nome);
   }
   const ws=XLSX.utils.json_to_sheet(det); col(ws,[11,6,16,8,24,24,24,12,40,26,60,60]); XLSX.utils.book_append_sheet(wb,ws,'Atuações (detalhe)');
@@ -3411,6 +3488,395 @@ async function baixarCiclo(lote){
 </script>
 <script>
 /* =====================================================================
+   METAS PLR INDIVIDUAIS · evidências · login "Só Metas PLR"
+   - gestão cadastra metas para qualquer pessoa (inclusive para si mesma)
+   - a pessoa anexa evidências (arquivo no depósito privado ou link), informa o realizado
+     e envia para análise; se não atingiu, justifica
+   - a gestão valida (ninguém valida a própria meta)
+   ===================================================================== */
+const ST_META={'Aguardando evidência':0,'Em análise':5,'Atingida':3,'Justificada':1,'Não atingida':4};
+const metaPill = s => `<span class="pill st-${ST_META[s]??0}">${esc(s)}</span>`;
+const PLR_BUCKET='plr-evidencias';
+const meuPessoa = () => (S.me&&((S.me.executivo||'').trim()||S.me.nome))||'';
+async function loadMetasInd(){
+  try{ S.metasInd=await fetchAll(()=>sb.from('plr_metas').select('*').order('competencia',{ascending:false}).order('id'));
+       S.evid=await fetchAll(()=>sb.from('plr_evidencias').select('*').order('em')); }
+  catch(_){ S.metasInd=null; S.evid=[]; }
+}
+const evDe = id => (S.evid||[]).filter(x=>x.meta_id===id);
+function pessoasPLR(){ return [...new Set([...execList(),...(S.usuarios||[]).filter(u=>u.ativo!==false).map(u=>(u.executivo||'').trim()||u.nome)].filter(x=>x&&!['Carteira Público','Judicial'].includes(x)))].sort((a,b)=>a.localeCompare(b,'pt-BR')); }
+const podeValidar = m => (S.gestao||S.validaPlr) && m.pessoa!==meuPessoa();
+const ehMinha = m => m.pessoa===meuPessoa();
+
+/* ---------- seção dentro de Metas PLR ---------- */
+function metasIndHTML(){
+  if(S.metasInd==null) return S.gestao?`<div class="card" style="margin-top:18px"><h2>Metas individuais</h2><div class="msg info" style="margin-top:8px">Rode o SQL 31 no Supabase para liberar as metas individuais com evidências.</div></div>`:'';
+  const e=execFoco(), eu=meuPessoa();
+  let L=S.metasInd;
+  if(e) L=L.filter(m=>m.pessoa===e); else if(!S.gestao) L=L.filter(m=>m.pessoa===eu);
+  const ano=String(S.plrAno); L=L.filter(m=>m.competencia.startsWith(ano));
+  const minhas=S.gestao&&!e?S.metasInd.filter(m=>m.pessoa===eu&&m.competencia.startsWith(ano)):[];
+  S.mf=S.mf||'';
+  const F=(S.mf?L.filter(m=>m.status===S.mf):L).filter(m=>!(minhas.length&&!S.mf&&m.pessoa===eu));
+  const cont=s=>L.filter(m=>m.status===s).length;
+  const visao=!e&&S.gestao;
+  const tabela=rows=>rows.length?`<div class="scroll"><table><thead><tr>${visao?'<th>Pessoa</th>':''}<th>Mês</th><th>Meta</th><th>Realizado</th><th class="r">Evidências</th><th>Situação</th><th></th></tr></thead><tbody>
+    ${rows.map(m=>`<tr style="cursor:pointer" onclick="metaAbrir(${m.id})">${visao?`<td>${pessoa(m.pessoa)}${m.pessoa===eu?' <span class="mat">(você)</span>':''}</td>`:''}<td>${compLbl(m.competencia)}</td>
+      <td><b>${esc(m.titulo)}</b>${m.meta?`<br><span class="mat">meta: ${esc(m.meta)}</span>`:''}</td><td>${esc(m.realizado||'—')}</td><td class="r">${evDe(m.id).length||'—'}</td>
+      <td>${metaPill(m.status)}${m.status==='Em análise'&&podeValidar(m)?'<br><span class="mat" style="color:var(--amber,#b26a00)">aguardando você validar</span>':''}</td>
+      <td><button class="btn sm ${m.status==='Aguardando evidência'&&ehMinha(m)?'':'sec'}" onclick="event.stopPropagation();metaAbrir(${m.id})">${ehMinha(m)&&['Aguardando evidência','Não atingida'].includes(m.status)?'Anexar evidência':'Abrir'}</button></td></tr>`).join('')}
+    </tbody></table></div>`:`<div class="empty"><b>Nenhuma meta individual ${S.mf?'nesta situação':'em '+ano}</b>${S.gestao?'Clique em "+ Nova meta" para cadastrar.':'Quando a gestão cadastrar uma meta para você, ela aparece aqui.'}</div>`;
+  return `<div class="card" style="margin-top:18px">
+    <div style="display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap"><div><h2 style="margin:0">Metas individuais</h2>
+      <p class="sub" style="margin:4px 0 0">${S.gestao?'Metas de quem não tem carteira e da própria gestão. A pessoa anexa a evidência ou justifica, e a gestão valida (ninguém valida a própria meta).':'Anexe a evidência de cada meta (arquivo ou link) e envie para análise. Se não atingiu, justifique.'}</p></div>
+      ${S.gestao?`<div style="display:flex;gap:8px">${!e?`<button class="btn sec" onclick="metaForm(null,true)">+ Minha meta</button>`:''}<button class="btn" onclick="metaForm(null,false)">+ Nova meta</button></div>`:''}</div>
+    <div class="chips" style="margin:12px 0">${[['','Todas',L.length],...Object.keys(ST_META).map(s=>[s,s,cont(s)])].map(([k,l,n])=>`<button class="chip ${S.mf===k?'on':''}" onclick="S.mf='${k}';render()">${l} <span class="n">${n}</span></button>`).join('')}</div>
+    ${minhas.length&&!S.mf?`<div class="ed-lbl">Minhas metas</div>${tabela(minhas)}<div class="ed-lbl" style="margin-top:16px">Do time</div>`:''}
+    ${tabela(F)}</div>`;
+}
+
+/* ---------- cadastro (gestão) ---------- */
+function metaForm(id,minha){
+  const m=id?(S.metasInd||[]).find(x=>x.id===id):null, ps=pessoasPLR(), eu=meuPessoa();
+  const sel=m?[m.pessoa]:minha?[eu]:(execFoco()?[execFoco()]:[]);
+  modal(`<div class="modal"><div class="mh"><div><h3>${m?'Editar meta':minha?'Minha meta':'Nova meta individual'}</h3><p>${m?esc(m.pessoa):'Escolha uma ou mais pessoas para receber a mesma meta'}</p></div><button class="x" onclick="closeModal()">×</button></div>
+  <div class="mb"><div class="fgrid">
+    ${m||minha?`<input type="hidden" id="mt_p1" value="${esc(sel[0])}">`:`<div class="fld full"><label>Para quem</label><div class="est-chk" style="max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px">${[eu,...ps.filter(p=>p!==eu)].map(p=>`<label><input type="checkbox" class="mt_p" value="${esc(p)}" ${sel.includes(p)?'checked':''}> ${esc(p)}${p===eu?' (você)':''}</label>`).join('')}</div></div>`}
+    <div class="fld"><label>Mês de referência</label><input type="month" id="mt_c" value="${m?m.competencia:nowComp()}"></div>
+    <div class="fld"><label>Meta</label><input id="mt_m" value="${esc(m?.meta||'')}" placeholder="Ex.: 100% · 40 visitas · R$ 50 mil"></div>
+    <div class="fld full"><label>Título da meta</label><input id="mt_t" value="${esc(m?.titulo||'')}" placeholder="Ex.: Atualização dos relatórios de cobrança"></div>
+    <div class="fld full"><label>Como comprovar (opcional)</label><textarea id="mt_d" rows="3" placeholder="Ex.: anexar o print do relatório enviado ao gerente">${esc(m?.descricao||'')}</textarea></div>
+    <div id="mt_msg" class="full"></div></div></div>
+  <div class="mf">${m?`<button class="btn bad" style="margin-right:auto" onclick="metaExcluir(${m.id})">Excluir</button>`:''}<button class="btn sec" onclick="closeModal()">Cancelar</button><button class="btn" onclick="metaSalvar(${m?m.id:'null'})">Salvar</button></div></div>`);
+}
+async function metaSalvar(id){
+  const msg=t=>$('mt_msg').innerHTML=`<div class="msg err">${t}</div>`;
+  const ps=$('mt_p1')?[$('mt_p1').value]:[...document.querySelectorAll('.mt_p:checked')].map(x=>x.value);
+  const r={competencia:$('mt_c').value,titulo:$('mt_t').value.trim(),meta:$('mt_m').value.trim()||null,descricao:$('mt_d').value.trim()||null};
+  if(!ps.length) return msg('Escolha para quem é a meta.'); if(!r.competencia) return msg('Informe o mês.'); if(!r.titulo) return msg('Dê um título à meta.');
+  const {error}= id ? await sb.from('plr_metas').update(r).eq('id',id) : await sb.from('plr_metas').insert(ps.map(p=>({...r,pessoa:p})));
+  if(error) return msg(esc(error.message));
+  closeModal(); toast(id?'Meta atualizada':ps.length>1?`Meta criada para ${ps.length} pessoas`:'Meta criada'); await loadMetasInd(); render();
+}
+async function metaExcluir(id){ if(!confirm('Excluir esta meta e as evidências anexadas?')) return;
+  const ps=evDe(id).filter(x=>x.path).map(x=>x.path); if(ps.length) await sb.storage.from(PLR_BUCKET).remove(ps);
+  const {error}=await sb.from('plr_metas').delete().eq('id',id); if(error) return toast(error.message,true); closeModal(); toast('Meta excluída'); await loadMetasInd(); render(); }
+
+/* ---------- abrir: evidências, envio, validação ---------- */
+function metaAbrir(id){
+  const m=(S.metasInd||[]).find(x=>x.id===id); if(!m) return;
+  const minha=ehMinha(m)||(!S.gestao&&m.pessoa===execFoco()), aberta=['Aguardando evidência','Em análise','Não atingida'].includes(m.status), ev=evDe(id);
+  const podeMexer=(minha||S.gestao)&&aberta;
+  modal(`<div class="modal"><div class="mh">${av(m.pessoa,40)}<div><h3>${esc(m.titulo)}</h3><p>${esc(m.pessoa)} · ${compLbl(m.competencia)}${m.meta?' · meta '+esc(m.meta):''}</p></div><button class="x" onclick="closeModal()">×</button></div>
+  <div class="mb">
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">${metaPill(m.status)}${m.validado_por?`<span class="mat">${esc(m.validado_por)} · ${fdt(m.validado_em)}</span>`:''}</div>
+    ${m.descricao?`<div class="msg info" style="margin:0 0 12px">Como comprovar: ${esc(m.descricao)}</div>`:''}
+    ${m.parecer?`<div class="msg ${m.status==='Não atingida'?'err':'ok'}" style="margin:0 0 12px">Parecer: ${esc(m.parecer)}</div>`:''}
+    <div class="ed-lbl" style="margin-top:0">Evidências</div>
+    <div class="ev-list">${ev.length?ev.map(x=>`<div class="ev"><span class="ic">${x.link?'🔗':/\.pdf$/i.test(x.nome||'')?'📄':/\.(png|jpe?g|gif|webp)$/i.test(x.nome||'')?'🖼':'📎'}</span>
+        <button class="link" onclick="evAbrir(${x.id})">${esc(x.nome||x.link)}</button><span class="mat">${x.tamanho?mb(x.tamanho)+' · ':''}${fdt(x.em)}</span>
+        ${podeMexer?`<button class="x sm" title="Remover" onclick="evRemover(${x.id},${id})">×</button>`:''}</div>`).join(''):'<span class="mat">Nenhuma evidência anexada ainda.</span>'}</div>
+    ${podeMexer?`<div class="fgrid" style="margin-top:10px">
+      <div class="fld"><label>Anexar arquivo(s) · até 10 MB cada</label><input type="file" id="ev_f" multiple accept=".pdf,image/*,.xlsx,.xls,.docx,.doc,.pptx,.csv,.txt,.msg,.eml"></div>
+      <div class="fld"><label>Ou colar um link (SharePoint, OneDrive…)</label><div style="display:flex;gap:6px"><input id="ev_l" placeholder="https://…"><button class="btn sm sec" onclick="evLink(${id})">Incluir</button></div></div></div>
+      <button class="btn sm sec" style="margin-top:6px" onclick="evUpload(${id})">⬆ Enviar arquivo(s)</button>`:''}
+    <div class="fgrid" style="margin-top:14px">
+      <div class="fld"><label>Realizado</label><input id="mt_r" value="${esc(m.realizado||'')}" ${podeMexer?'':'disabled'} placeholder="Ex.: 100% · 42 visitas"></div>
+      <div class="fld"><label>Comentário</label><input id="mt_co" value="${esc(m.comentario||'')}" ${podeMexer?'':'disabled'}></div>
+      <div class="fld full"><label>Justificativa (se não atingiu)</label><textarea id="mt_j" rows="2" ${podeMexer?'':'disabled'} placeholder="Preencha só se a meta não foi atingida">${esc(m.justificativa||'')}</textarea></div></div>
+    ${podeValidar(m)&&m.status!=='Aguardando evidência'?`<div class="ed-lbl">Validação da gestão</div><div class="fld"><label>Parecer</label><input id="mt_pa" value="${esc(m.parecer||'')}" placeholder="Obrigatório para Não atingida"></div>`:''}
+    ${(S.gestao||S.validaPlr)&&m.pessoa===meuPessoa()&&m.status==='Em análise'?`<p class="help">A sua meta é validada pela outra pessoa da gestão.</p>`:''}
+  </div>
+  <div class="mf">${S.gestao&&!minha?`<button class="btn sec" style="margin-right:auto" onclick="closeModal();metaForm(${id})">Editar meta</button>`:S.gestao?`<button class="btn sec" style="margin-right:auto" onclick="closeModal();metaForm(${id})">Editar meta</button>`:''}
+    <button class="btn sec" onclick="closeModal()">Fechar</button>
+    ${podeMexer?`<button class="btn sec" onclick="metaEnviar(${id},false)">Salvar</button><button class="btn" onclick="metaEnviar(${id},true)">Enviar para análise</button>`:''}
+    ${podeValidar(m)&&m.status!=='Aguardando evidência'?`<button class="btn bad" onclick="metaValidar(${id},'Não atingida')">✗ Não atingida</button><button class="btn sec" onclick="metaValidar(${id},'Justificada')">Justificada</button><button class="btn ok" onclick="metaValidar(${id},'Atingida')">✓ Atingida</button>`:''}</div></div>`);
+}
+const slugArq = s => String(s||'arquivo').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w.-]+/g,'_').slice(-80);
+async function evUpload(id){
+  const fs=[...($('ev_f').files||[])]; if(!fs.length) return toast('Escolha o(s) arquivo(s).',true);
+  const m=S.metasInd.find(x=>x.id===id);
+  for(const f of fs){ if(f.size>10485760){ toast(`${f.name} passa de 10 MB.`,true); continue; }
+    const path=`${id}/${Date.now()}_${slugArq(f.name)}`; toast(`Enviando ${f.name}…`);
+    const up=await sb.storage.from(PLR_BUCKET).upload(path,f,{upsert:false,contentType:f.type||undefined}); if(up.error){ toast('Não subiu: '+up.error.message,true); continue; }
+    const {error}=await sb.from('plr_evidencias').insert({meta_id:id,pessoa:m.pessoa,path,nome:f.name,tamanho:f.size}); if(error){ toast(error.message,true); await sb.storage.from(PLR_BUCKET).remove([path]); } }
+  await metaGuardarCampos(id); await loadMetasInd(); metaAbrir(id); toast('Evidência anexada');
+}
+async function evLink(id){ const l=$('ev_l').value.trim(); if(!/^https?:\/\//i.test(l)) return toast('Cole um link começando com https://',true);
+  const m=S.metasInd.find(x=>x.id===id); const {error}=await sb.from('plr_evidencias').insert({meta_id:id,pessoa:m.pessoa,link:l,nome:l.replace(/^https?:\/\//,'').slice(0,70)});
+  if(error) return toast(error.message,true); await metaGuardarCampos(id); await loadMetasInd(); metaAbrir(id); toast('Link incluído'); }
+async function evAbrir(eid){ const x=(S.evid||[]).find(v=>v.id===eid); if(!x) return; if(x.link) return window.open(x.link,'_blank','noopener');
+  const w=window.open('','_blank'); const {data,error}=await sb.storage.from(PLR_BUCKET).createSignedUrl(x.path,120);
+  if(error||!data?.signedUrl){ w&&w.close(); return toast('Não foi possível abrir: '+(error?.message||''),true); } if(w) w.location=data.signedUrl; else location=data.signedUrl; }
+async function evRemover(eid,id){ const x=(S.evid||[]).find(v=>v.id===eid); if(!x||!confirm('Remover esta evidência?')) return;
+  if(x.path) await sb.storage.from(PLR_BUCKET).remove([x.path]); const {error}=await sb.from('plr_evidencias').delete().eq('id',eid); if(error) return toast(error.message,true);
+  await metaGuardarCampos(id); await loadMetasInd(); metaAbrir(id); }
+async function metaGuardarCampos(id){ if(!$('mt_r')||$('mt_r').disabled) return; await sb.from('plr_metas').update({realizado:$('mt_r').value.trim()||null,comentario:$('mt_co').value.trim()||null,justificativa:$('mt_j').value.trim()||null}).eq('id',id); }
+async function metaEnviar(id,enviar){
+  const upd={realizado:$('mt_r').value.trim()||null,comentario:$('mt_co').value.trim()||null,justificativa:$('mt_j').value.trim()||null};
+  if(enviar){ if(!evDe(id).length&&!upd.justificativa) return toast('Anexe pelo menos uma evidência ou escreva a justificativa.',true); upd.status='Em análise'; }
+  const {error}=await sb.from('plr_metas').update(upd).eq('id',id); if(error) return toast(error.message,true);
+  closeModal(); toast(enviar?'Enviada para a gestão validar':'Salvo'); await loadMetasInd(); render(); }
+async function metaValidar(id,st){
+  const pa=($('mt_pa')?.value||'').trim(); if(st==='Não atingida'&&!pa) return toast('Escreva o parecer para Não atingida.',true);
+  const {error}=await sb.from('plr_metas').update({status:st,parecer:pa||null}).eq('id',id); if(error) return toast(error.message,true);
+  closeModal(); toast(`Meta ${st.toLowerCase()}`); await loadMetasInd(); render(); }
+const metasMinhasPend = () => (S.metasInd||[]).filter(m=>m.pessoa===meuPessoa()&&['Aguardando evidência','Não atingida'].includes(m.status)).length;
+const metasPend = () => (S.metasInd||[]).filter(m=>m.status==='Em análise'&&podeValidar(m)).length;
+</script>
+<script>
+/* =====================================================================
+   METAS PLR · painel visual da gestão (inspirado no slide "Pesquisas faltantes")
+   ===================================================================== */
+function plrMatriz(){
+  const y=String(S.plrAno), cur=nowComp(), M={};
+  const keys=new Set([...S.plr.map(r=>r.executivo+'|'+r.competencia+'|'+r.indicador),...S.consumo.map(r=>r.executivo+'|'+r.competencia+'|consumo')]);
+  keys.forEach(k=>{ const [ex,c,i]=k.split('|'); if(!c.startsWith(y)||c>cur||['Carteira Público','Judicial'].includes(ex)) return;
+    const st=plrSt(ex,c,i).st; if(st==='na') return; (M[ex]=M[ex]||[]).push({c,i,st}); });
+  return M;
+}
+function plrDashHTML(){
+  const M=plrMatriz(), todos=Object.values(M).flat();
+  const mi=(S.metasInd||[]).filter(m=>m.competencia.startsWith(String(S.plrAno)));
+  if(!todos.length&&!mi.length) return '';
+  const n=s=>todos.filter(x=>x.st===s).length, ok=n('ok'), ju=n('ju'), no=n('no'), pe=n('pe'), tot=todos.length;
+  const ating=tot?(ok+ju)/tot:0;
+  const miAt=mi.filter(m=>['Atingida','Justificada'].includes(m.status)).length, miAn=mi.filter(m=>m.status==='Em análise').length;
+  const inds=[...new Set(todos.map(x=>x.i))];
+  const porInd=inds.map(i=>{ const L=todos.filter(x=>x.i===i), a=L.filter(x=>x.st==='ok'||x.st==='ju').length; return {i,nome:IND[i]?.nome||i,a,t:L.length,no:L.filter(x=>x.st==='no').length}; }).sort((a,b)=>b.t-a.t);
+  if(mi.length) porInd.push({i:'ind',nome:'Metas individuais',a:miAt,t:mi.length,no:mi.filter(m=>m.status==='Não atingida').length});
+  const ex=Object.entries(M).map(([e,L])=>{ const a=L.filter(x=>x.st==='ok'||x.st==='ju').length; return {e,a,t:L.length,no:L.filter(x=>x.st==='no').length,pe:L.filter(x=>x.st==='pe').length,p:L.length?a/L.length:0}; })
+    .sort((a,b)=>b.no-a.no||a.p-b.p);
+  const sit=x=> x.no?`<span class="sit-pill bad">Justificar ${x.no}</span>`: x.pe?`<span class="sit-pill warn">${x.pe} em análise</span>`:`<span class="sit-pill ok">Em dia</span>`;
+  const bar=(p,cls)=>`<div class="pbar"><i class="${cls||''}" style="width:${Math.max(2,Math.round(p*100))}%"></i></div>`;
+  return `<div class="card plr-dash">
+    <div class="eyebrow">METAS PLR · SITUAÇÃO ${S.plrAno}</div>
+    <h2 class="dash-t">Atingimento das metas do time</h2>
+    <p class="sub">Todas as metas mensais avaliadas no ano (até ${compLbl(nowComp())}). Justificativa aprovada conta como atingida.</p>
+    <div class="big-bar"><div class="bb-l">${pct(ating,1)} das metas atingidas ou justificadas (${int(ok+ju)} de ${int(tot)})</div>${bar(ating)}</div>
+    <div class="kgrid">
+      <div class="kx"><b>${pct(ating,1)}</b><span>atingimento do time</span></div>
+      <div class="kx ok"><b>${int(ok)}</b><span>metas atingidas</span></div>
+      <div class="kx"><b>${int(ju)}</b><span>justificadas e aprovadas</span></div>
+      <div class="kx warn"><b>${int(pe)}</b><span>justificativas em análise</span></div>
+      <div class="kx bad"><b>${int(no)}</b><span>não atingidas sem justificativa</span></div>
+      ${mi.length?`<div class="kx"><b>${int(miAt)}/${int(mi.length)}</b><span>metas individuais · ${miAn} em análise</span></div>`:''}
+    </div>
+    <div class="dash-2">
+      <div><div class="ed-lbl">Por indicador</div>
+        ${porInd.map(x=>`<div class="ind-row"><div class="ir-h"><b>${esc(x.nome)}</b><span>${int(x.a)}/${int(x.t)} · ${pct(x.t?x.a/x.t:0,0)}${x.no?` · <em>${x.no} sem justificativa</em>`:''}</span></div>${bar(x.t?x.a/x.t:0,x.no?'mid':'')}</div>`).join('')}</div>
+      <div><div class="ed-lbl">Por executivo <span class="mat" style="text-transform:none;letter-spacing:0">· quem precisa de atenção primeiro</span></div>
+        <div class="scroll" style="max-height:420px"><table class="ex-tb"><thead><tr><th>Executivo</th><th>Atingimento</th><th class="r">Metas</th><th>Situação</th></tr></thead><tbody>
+        ${ex.map(x=>`<tr style="cursor:pointer" onclick="setVer('${esc(x.e)}')"><td>${pessoa(x.e,24)}</td><td style="min-width:150px">${bar(x.p,x.no?'bad':x.pe?'mid':'')}<span class="mat">${pct(x.p,0)}</span></td><td class="r">${int(x.a)}/${int(x.t)}</td><td>${sit(x)}</td></tr>`).join('')}
+        </tbody></table></div></div>
+    </div></div>`;
+}
+</script>
+<script>
+/* =====================================================================
+   CONTROLE DE ATUAÇÃO · parte 2
+   1) Atividades externas (OSs abertas no SCAE · Painel de Vencidos: acionamentos e produtividade)
+   2) Dash mês a mês (estilo dos slides)
+   3) Modo APRESENTAR ao vivo
+   ===================================================================== */
+const ORIG_EXT=['SCAE · OS aberta','Painel de Vencidos · Acionamento','Painel de Vencidos · Produtividade'];
+const GRUPO_CTL = t => typeof t==='number'?'Plano de Atuação':t==='rec'?'Recuperação de Cortados':t==='ced'?'CEDOC':t==='obs'?'Obs. de controle':String(t).startsWith('ext:')?String(t).slice(4):String(t);
+const COR_GRUPO={'Plano de Atuação':'#1F4E79','Recuperação de Cortados':'#3D7CC9','CEDOC':'#7FA7D8','Obs. de controle':'#B9D0EC','SCAE · OS aberta':'#F2B36B','Painel de Vencidos · Acionamento':'#9BC59D','Painel de Vencidos · Produtividade':'#C9A3D9'};
+const qtd = a => +a.q||1;
+const soma = L => L.reduce((s,a)=>s+qtd(a),0);
+function extEventos(X){ return (X||[]).map(x=>({tipo:'ext:'+x.origem,matricula:x.matricula||0,cliente:x.detalhe||'',dono:x.executivo,por:x.executivo,email:null,em:new Date(x.data),campos:[x.origem+(x.identificador?' · '+x.identificador:'')],status:null,obs:x.detalhe||null,q:+x.quantidade||1})); }
+async function loadExterno(desde){ try{ return await fetchAll(()=>{ let q=sb.from('controle_externo').select('*').order('data'); if(desde) q=q.gte('data',desde); return q; }); }catch(_){ return []; } }
+
+/* ---------- 1) importador ---------- */
+function externoCardHTML(){
+  const ult=o=>{ const c=S.cargas.find(c=>c.tipo==='externo'&&c.detalhe?.origem===o); return c?`${fdt(c.enviado_em)} · ${int(c.linhas)} linhas`:'ainda não enviada'; };
+  return `<div class="card"><h3>Atividades externas · SCAE e Painel de Vencidos</h3><p>OSs abertas no SCAE (2× por dia), acionamentos e produtividade do Painel de Vencidos. Entram no <b>Controle de atuação</b> e no modo <b>Apresentar</b>. Pode subir o mesmo arquivo de novo: o que já entrou (mesmo nº de OS / identificador) não duplica.</p>
+    ${dropBox('upExt','📎 Anexar planilha (.xlsx / .csv)','.xlsx,.xls,.csv','upExterno')}
+    <p class="mat" style="margin-top:8px">${ORIG_EXT.map(o=>`${esc(o)}: ${ult(o)}`).join('<br>')}</p></div>`;
+}
+const ALI_EXT={data:['data','dataabertura','dtabertura','datahora','dataacionamento','datadaacao','dataregistro','dt','dia','criadoem'],
+  executivo:['executivo','analista','usuario','usuário','responsavel','atendente','operador','nomeexecutivo','login','colaborador'],
+  matricula:['matricula','numligacao','ligacao','matrícula','nligacao','instalacao'],quantidade:['quantidade','qtd','qtde','total','acionamentos','produtividade','quant'],
+  identificador:['numos','nos','os','numeroos','ordemdeservico','protocolo','id','identificador','codigo'],detalhe:['servico','serviço','tiposervico','tipo','descricao','assunto','resultado','motivo','observacao']};
+async function upExterno(file){
+  if(!file) return;
+  try{
+    const wb=await readBook(file); let best=null;
+    for(const sn of wb.SheetNames){ const a=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:null,blankrows:false}); if(!a.length) continue;
+      let hi=0,sc=-1; for(let i=0;i<Math.min(15,a.length);i++){ const h=(a[i]||[]).map(norm); const s=Object.values(ALI_EXT).filter(al=>h.some(c=>al.includes(c))).length; if(s>sc){ sc=s; hi=i; } }
+      if(!best||sc>best.sc||(sc===best.sc&&a.length>best.rows.length)) best={sn,sc,head:(a[hi]||[]).map(c=>c==null?'':String(c).trim()),rows:a.slice(hi+1).filter(r=>r.some(v=>v!=null&&v!==''))}; }
+    if(!best||!best.rows.length) throw new Error('Não encontrei linhas na planilha.');
+    S.extUp={...best,arquivo:file.name}; const H=best.head.map(norm);
+    const pick=k=>{ const al=ALI_EXT[k]; let i=H.findIndex(h=>al.includes(h)); if(i<0) i=H.findIndex(h=>al.some(a=>a.length>3&&h.includes(a))); return i; };
+    const map=Object.fromEntries(Object.keys(ALI_EXT).map(k=>[k,pick(k)]));
+    const nm=norm(file.name), orig=/scae|\bos\b|ordem/.test(nm)?ORIG_EXT[0]:/produt/.test(nm)?ORIG_EXT[2]:/acion|venc/.test(nm)?ORIG_EXT[1]:ORIG_EXT[0];
+    const sel=(k,obrig)=>`<select id="xm_${k}"><option value="-1">${obrig?'— escolha —':'— não tem —'}</option>${best.head.map((h,i)=>`<option value="${i}" ${map[k]===i?'selected':''}>${esc(h||'(coluna '+(i+1)+')')}</option>`).join('')}</select>`;
+    modal(`<div class="modal"><div class="mh"><div><h3>Atividades externas · ${esc(file.name)}</h3><p>Aba ${esc(best.sn)} · ${int(best.rows.length)} linhas · confira as colunas</p></div><button class="x" onclick="closeModal()">×</button></div>
+    <div class="mb"><div class="fgrid">
+      <div class="fld full"><label>O que é esta planilha?</label><select id="xm_o">${ORIG_EXT.map(o=>`<option ${o===orig?'selected':''}>${o}</option>`).join('')}</select></div>
+      <div class="fld"><label>Data (ou data e hora) *</label>${sel('data',1)}</div>
+      <div class="fld"><label>Executivo *</label>${sel('executivo',1)}</div>
+      <div class="fld"><label>Matrícula</label>${sel('matricula')}</div>
+      <div class="fld"><label>Quantidade <span class="mat">(sem coluna = 1 por linha)</span></label>${sel('quantidade')}</div>
+      <div class="fld"><label>Nº da OS / identificador <span class="mat">(evita duplicar)</span></label>${sel('identificador')}</div>
+      <div class="fld"><label>Detalhe (serviço, tipo…)</label>${sel('detalhe')}</div>
+      <div class="full" id="xm_prev"></div></div></div>
+    <div class="mf"><button class="btn sec" onclick="closeModal()">Cancelar</button><button class="btn sec" onclick="extPrevia()">Conferir</button><button class="btn" onclick="extGravar()">Gravar</button></div></div>`);
+    extPrevia();
+  }catch(e){ upMsg(`<div class="msg err">Erro: ${esc(e.message||e)}</div>`); }
+}
+function dataExt(v){
+  if(v==null||v==='') return null;
+  if(typeof v==='number'){ const d=new Date(Math.round((v-25569)*864e5)); return new Date(d.getTime()+d.getTimezoneOffset()*6e4); }
+  const s=String(v).trim(); let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if(m){ const y=+m[3]<100?2000+ +m[3]:+m[3]; return new Date(y,+m[2]-1,+m[1],+(m[4]||12),+(m[5]||0),+(m[6]||0)); }
+  m=s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/); if(m) return new Date(+m[1],+m[2]-1,+m[3],+(m[4]||12),+(m[5]||0));
+  return null; }
+function casaExec(raw){
+  const n=norm(raw); if(!n) return null; const ex=[...new Set([...execList(),...(S.usuarios||[]).map(u=>u.executivo).filter(Boolean)])];
+  let h=ex.find(e=>norm(e)===n); if(h) return h;
+  const u=(S.usuarios||[]).find(u=>(u.email||'').toLowerCase().split('@')[0]===String(raw).toLowerCase().trim()||norm(u.nome)===n); if(u&&u.executivo) return u.executivo;
+  const tk=String(raw).split(/[\s._-]+/).map(norm).filter(t=>t.length>1);
+  h=ex.find(e=>tk.length>1&&tk.every(t=>norm(e).includes(t))); if(h) return h;
+  h=ex.filter(e=>tk.length&&norm(e.split(' ')[0])===tk[0]); return h.length===1?h[0]:null; }
+function extLinhas(){
+  const U=S.extUp, ix=k=>+$('xm_'+k).value, o=$('xm_o').value, im=ix('matricula'), iq=ix('quantidade'), ii=ix('identificador'), idt=ix('detalhe'), id=ix('data'), ie=ix('executivo');
+  if(id<0||ie<0) return {erro:'Escolha as colunas de Data e Executivo.'};
+  const out=[], semData=[], semEx={}, vistos=new Map();
+  for(const r of U.rows){ const d=dataExt(r[id]); const exr=r[ie]; if(!d){ semData.push(r); continue; } const ex=casaExec(exr); if(!ex){ const k=String(exr||'(vazio)'); semEx[k]=(semEx[k]||0)+1; continue; }
+    const mat=im>=0?toMat(r[im]):null, q=iq>=0?(toNum(r[iq])||0):1, det=idt>=0&&r[idt]!=null?String(r[idt]).trim():null;
+    let ident=ii>=0&&r[ii]!=null&&String(r[ii]).trim()?String(r[ii]).trim():[d.toISOString().slice(0,16),ex,mat||'',det||'',q].join('|');
+    const n=(vistos.get(ident)||0)+1; vistos.set(ident,n); if(n>1&&ii<0) ident+='#'+n; else if(n>1) continue;
+    if(q>0) out.push({origem:o,data:d.toISOString(),executivo:ex,matricula:mat,quantidade:q,identificador:ident,detalhe:det}); }
+  return {out,semData,semEx,o};
+}
+function extPrevia(){
+  const x=extLinhas(); if(x.erro){ $('xm_prev').innerHTML=`<div class="msg err">${x.erro}</div>`; return x; }
+  const ds=x.out.map(r=>r.data).sort(), exs=new Set(x.out.map(r=>r.executivo)), se=Object.entries(x.semEx);
+  $('xm_prev').innerHTML=`<div class="msg ${x.out.length?'ok':'err'}"><b>${int(x.out.length)}</b> registros prontos · ${int(soma(x.out.map(r=>({q:r.quantidade}))))} no total · ${exs.size} executivo(s)${ds.length?` · ${fdt(ds[0])} a ${fdt(ds.at(-1))}`:''}</div>
+    ${se.length?`<div class="msg err" style="margin-top:8px">Não reconheci ${se.length} nome(s) de executivo (${int(se.reduce((s,[,n])=>s+n,0))} linhas ficam de fora): ${se.slice(0,12).map(([k,n])=>`<b>${esc(k)}</b> (${n})`).join(', ')}${se.length>12?'…':''}<br><span class="mat">Para entrarem, o nome precisa estar igual ao da carteira (ou ser o login/e-mail cadastrado em Usuários).</span></div>`:''}
+    ${x.semData.length?`<div class="msg info" style="margin-top:8px">${x.semData.length} linha(s) sem data válida ficam de fora.</div>`:''}`;
+  return x;
+}
+async function extGravar(){
+  const x=extPrevia(); if(x.erro||!x.out.length) return toast(x.erro||'Nada para gravar.',true);
+  const lote=crypto.randomUUID?crypto.randomUUID():String(Date.now()); let n=0;
+  for(let i=0;i<x.out.length;i+=500){ const ch=x.out.slice(i,i+500).map(r=>({...r,lote}));
+    const {error}=await sb.from('controle_externo').upsert(ch,{onConflict:'origem,identificador',ignoreDuplicates:true}); if(error) return toast(error.message.includes('controle_externo')?'Rode o SQL 31 no Supabase antes.':error.message,true); n+=ch.length; }
+  await sb.from('cargas').insert({tipo:'externo',competencia:nowComp(),arquivo:S.extUp.arquivo,linhas:n,detalhe:{origem:x.o}});
+  closeModal(); upMsg(`<div class="msg ok">${esc(x.o)}: ${int(n)} registros conferidos (os já existentes não duplicam).</div>`); S.ctl.t=0; await reload('cargas'); render();
+}
+
+/* ---------- 2) dash mês a mês ---------- */
+function duEntre(a,b){ let n=0; const d=new Date(a); d.setHours(12); const f=new Date(b); f.setHours(12);
+  while(d<=f){ const w=d.getDay(); if(w&&w!==6&&!(typeof feriados==='function'&&feriados(d.getFullYear()).has(isoD(d)))) n++; d.setDate(d.getDate()+1); } return n; }
+function ctlDashHTML(){
+  let L=S.ctl.dados||[]; const f=execFoco(); if(f) L=L.filter(a=>a.por===f||a.dono===f);
+  if(!L.length) return '';
+  const hoje=new Date(), mk=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}`, cur=mk(hoje), pd=new Date(hoje.getFullYear(),hoje.getMonth()-1,1), prev=mk(pd);
+  const meses=[]; for(let i=5;i>=0;i--){ const d=new Date(hoje.getFullYear(),hoje.getMonth()-i,1); meses.push(mk(d)); }
+  const porMes={}, grupos=new Set(); L.forEach(a=>{ const k=mk(a.em), g=GRUPO_CTL(a.tipo); grupos.add(g); ((porMes[k]=porMes[k]||{})[g]=(porMes[k][g]||0)+qtd(a)); });
+  const totM=k=>Object.values(porMes[k]||{}).reduce((s,x)=>s+x,0), aCur=totM(cur), aPrev=totM(prev);
+  const ini=new Date(hoje.getFullYear(),hoje.getMonth(),1), fim=new Date(hoje.getFullYear(),hoje.getMonth()+1,0);
+  const duP=Math.max(1,duEntre(ini,hoje)), duT=duEntre(ini,fim), duR=Math.max(0,duT-duP), proj=Math.round(aCur/duP*duT);
+  const varP=aPrev?(aCur-aPrev)/aPrev:null, projP=aPrev?proj/aPrev:null;
+  const exs={}; L.forEach(a=>{ const k=mk(a.em); if(k!==cur&&k!==prev) return; const e=a.por||'—'; (exs[e]=exs[e]||{c:0,p:0}); exs[e][k===cur?'c':'p']+=qtd(a); });
+  (S.usuarios||[]).filter(u=>u.papel==='executivo'&&u.ativo!==false&&u.executivo&&(!f||u.executivo===f)).forEach(u=>{ exs[u.executivo]=exs[u.executivo]||{c:0,p:0}; });
+  const R=Object.entries(exs).map(([e,v])=>{ const pj=Math.round(v.c/duP*duT); const falta=Math.max(0,v.p-v.c); const porDia=duR?Math.ceil(falta/duR):falta;
+      const st=!v.p&&!v.c?{t:'Sem atuação',k:'bad'}:!v.p?{t:'Novo no mês',k:'ok'}:pj>=v.p?{t:'No ritmo',k:'ok'}:{t:`Acelerar +${porDia}/dia`,k:porDia>3?'bad':'warn'};
+      return {e,...v,pj,st}; }).sort((a,b)=>b.c-a.c);
+  const mx=Math.max(1,...R.map(x=>Math.max(x.c,x.p))), mesLbl=k=>{ const [y,m]=k.split('-'); return ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+m-1]+'/'+y.slice(2); };
+  S.ctlDash={meses,porMes,grupos:[...grupos].sort((a,b)=>Object.keys(COR_GRUPO).indexOf(a)-Object.keys(COR_GRUPO).indexOf(b)),mesLbl};
+  const sinal=v=>v==null?'—':(v>=0?'+':'')+pct(v,0);
+  return `<div class="card plr-dash" style="margin-bottom:18px">
+    <div class="eyebrow">CONTROLE DE ATUAÇÃO · MÊS A MÊS${f?' · '+esc(f):''}</div>
+    <h2 class="dash-t">Evolução das atuações do time</h2>
+    <p class="sub">Atuações registradas na plataforma${grupos.has(ORIG_EXT[0])||grupos.has(ORIG_EXT[1])||grupos.has(ORIG_EXT[2])?' + atividades externas (SCAE / Painel de Vencidos)':''}, mês a mês. ${mesLbl(cur)} é parcial: ${duP} de ${duT} dias úteis.</p>
+    <div class="dash-2" style="grid-template-columns:1.5fr 1fr">
+      <div><div class="ed-lbl">Atuações por mês</div><div style="height:250px"><canvas id="chCtlMes"></canvas></div></div>
+      <div><div class="ed-lbl">${mesLbl(cur)} × ${mesLbl(prev)}</div>
+        <div class="big-bar" style="margin-top:4px"><div class="bb-l">${int(aCur)} atuações até hoje · projeção ${int(proj)} (${projP==null?'—':pct(projP,0)} de ${mesLbl(prev)})</div><div class="pbar"><i class="${projP!=null&&projP<1?'mid':''}" style="width:${Math.min(100,Math.round((aPrev?aCur/aPrev:1)*100))}%"></i></div></div>
+        <div class="kgrid" style="grid-template-columns:repeat(2,1fr)">
+          <div class="kx"><b>${int(aCur)}</b><span>${mesLbl(cur)} até hoje</span></div>
+          <div class="kx"><b>${int(aPrev)}</b><span>${mesLbl(prev)} (fechado)</span></div>
+          <div class="kx ${varP!=null&&varP<0?'bad':'ok'}"><b>${sinal(projP==null?null:projP-1)}</b><span>projeção × mês anterior</span></div>
+          <div class="kx"><b>${(aCur/duP).toLocaleString('pt-BR',{maximumFractionDigits:1})}</b><span>média por dia útil</span></div>
+        </div></div></div>
+    <div class="ed-lbl" style="margin-top:8px">Por executivo · ${mesLbl(cur)} comparado com ${mesLbl(prev)}</div>
+    <div class="scroll"><table class="ex-tb"><thead><tr><th>Executivo</th><th style="min-width:220px">${mesLbl(cur)} <span class="mat">(barra clara = ${mesLbl(prev)})</span></th><th class="r">${mesLbl(cur)}</th><th class="r">${mesLbl(prev)}</th><th class="r">Projeção</th><th>Situação</th></tr></thead><tbody>
+      ${R.map(x=>`<tr style="cursor:pointer" onclick="ctlDet('${esc(x.e)}')"><td>${pessoa(x.e,24)}</td>
+        <td><div class="pbar dual"><i class="prev" style="width:${Math.round(x.p/mx*100)}%"></i><i class="${x.st.k==='bad'?'bad':x.st.k==='warn'?'mid':''}" style="width:${Math.max(x.c?2:0,Math.round(x.c/mx*100))}%"></i></div></td>
+        <td class="r"><b>${int(x.c)}</b></td><td class="r">${int(x.p)}</td><td class="r">${int(x.pj)}</td><td><span class="sit-pill ${x.st.k}">${x.st.t}</span></td></tr>`).join('')}
+    </tbody></table></div>
+    <p class="mat" style="margin-top:8px">Projeção = ritmo de ${mesLbl(cur)} até hoje × dias úteis do mês. "Acelerar +N/dia" = quanto falta por dia útil (${duR} restantes) para igualar ${mesLbl(prev)}.</p></div>`;
+}
+function drawCtlDash(){
+  const c=$('chCtlMes'); if(!c||!S.ctlDash||typeof Chart==='undefined') return; const D=S.ctlDash;
+  if(S.chCtl) S.chCtl.destroy();
+  S.chCtl=new Chart(c,{type:'bar',data:{labels:D.meses.map(D.mesLbl),datasets:D.grupos.map(g=>({label:g,data:D.meses.map(k=>(D.porMes[k]||{})[g]||0),backgroundColor:COR_GRUPO[g]||'#9db3cf',borderRadius:3,maxBarThickness:46}))},
+    options:{maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}},rotulos:{soTotal:true}},scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true,grid:{color:'#eef2f7'}}}}});
+}
+
+/* ---------- 3) modo APRESENTAR ---------- */
+S.ao={on:false,per:'hoje',ultimo:{},t:null,cont:{}};
+function apIni(){ const d=new Date(); d.setHours(0,0,0,0); if(S.ao.per==='sem') d.setDate(d.getDate()-((d.getDay()+6)%7)); return d; }
+async function apresentar(){
+  S.ao.on=true; S.ao.ultimo={}; S.ao.prim=true;
+  const ov=document.createElement('div'); ov.id='apOv'; ov.innerHTML=`<div class="ap-top"><div class="ap-live"><span class="dot"></span>AO VIVO</div><h1 id="apTit">Atuações de hoje</h1><div class="ap-clock" id="apClock"></div>
+    <div class="ap-ctl"><button onclick="S.ao.per=S.ao.per==='hoje'?'sem':'hoje';apTick(true)" id="apPer">Ver semana</button><button onclick="apTela()">⛶ Tela cheia</button><button onclick="apSair()">✕ Sair</button></div></div>
+    <div class="ap-sum" id="apSum"></div><div class="ap-grid" id="apGrid"><div class="loading"><div class="spin"></div>Carregando…</div></div><div id="apToasts"></div>`;
+  document.body.appendChild(ov); document.body.classList.add('ap-aberto');
+  document.addEventListener('keydown',apEsc); await apTick(true); S.ao.t=setInterval(()=>apTick(false),30000); S.ao.ck=setInterval(apClock,1000); apClock();
+}
+function apEsc(e){ if(e.key==='Escape') apSair(); }
+function apClock(){ const c=$('apClock'); if(c) c.textContent=new Date().toLocaleString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}); }
+function apTela(){ const o=$('apOv'); if(!document.fullscreenElement) o.requestFullscreen?.(); else document.exitFullscreen?.(); }
+function apSair(){ clearInterval(S.ao.t); clearInterval(S.ao.ck); S.ao.on=false; document.removeEventListener('keydown',apEsc); if(document.fullscreenElement) document.exitFullscreen?.(); $('apOv')?.remove(); document.body.classList.remove('ap-aberto'); }
+async function apTick(reset){
+  if(!S.ao.on) return; if(reset){ S.ao.ultimo={}; S.ao.prim=true; }
+  const ini=apIni(), iso=ini.toISOString();
+  try{
+    const [h,rc,co]=await Promise.all([
+      fetchAll(()=>sb.from('acao_historico').select('acao_id,matricula,campo,de,para,origem,por,em').not('por','is',null).neq('por','plataforma').gte('em',iso).order('em')),
+      fetchAll(()=>sb.from('recuperacoes').select('*').gte('criado_em',iso)),
+      fetchAll(()=>sb.from('carteira_obs').select('*').gte('atualizado_em',iso))]);
+    let ch=[]; try{ ch=await fetchAll(()=>sb.from('cedoc_historico').select('*').gte('em',iso)); }catch(_){}
+    const X=await loadExterno(iso);
+    const L=[...ctlMonta(h,rc,co,ch),...extEventos(X)];
+    apDesenha(L,X);
+  }catch(e){ const g=$('apGrid'); if(g) g.innerHTML=`<div class="msg err">${esc(e.message||e)}</div>`; }
+}
+function apDesenha(L,X){
+  const per=S.ao.per, ex={};
+  (S.usuarios||[]).filter(u=>u.papel==='executivo'&&u.ativo!==false&&u.executivo).forEach(u=>ex[u.executivo]={n:0,os:0,g:{}});
+  L.forEach(a=>{ const e=a.por; if(!e||e==='—') return; const o=(ex[e]=ex[e]||{n:0,os:0,g:{}}); const gp=GRUPO_CTL(a.tipo);
+    if(gp===ORIG_EXT[0]) o.os+=qtd(a); else o.n+=qtd(a); o.g[gp]=(o.g[gp]||0)+qtd(a); });
+  const R=Object.entries(ex).map(([e,v])=>({e,...v,t:v.n+v.os})).sort((a,b)=>b.t-a.t||a.e.localeCompare(b.e));
+  const tot=R.reduce((s,x)=>s+x.t,0), ativos=R.filter(x=>x.t).length, totOS=R.reduce((s,x)=>s+x.os,0);
+  const ultOS=(X||[]).filter(x=>x.origem===ORIG_EXT[0]).map(x=>x.carregado_em).sort().at(-1);
+  $('apTit').textContent=per==='hoje'?'Atuações de hoje':'Atuações da semana'; $('apPer').textContent=per==='hoje'?'Ver semana':'Ver hoje';
+  $('apSum').innerHTML=`<div class="ap-k"><b>${int(tot)}</b><span>atuações ${per==='hoje'?'hoje':'na semana'}</span></div><div class="ap-k"><b>${ativos}/${R.length}</b><span>executivos já atuaram</span></div>
+    <div class="ap-k"><b>${int(totOS)}</b><span>OSs abertas no SCAE${ultOS?` · atualizado às ${new Date(ultOS).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:''}</span></div>
+    <div class="ap-k wide"><div class="pbar"><i style="width:${R.length?Math.round(ativos/R.length*100):0}%"></i></div><span>${R.length?pct(ativos/R.length,0):'—'} do time em ação</span></div>`;
+  const medal=i=>['🥇','🥈','🥉'][i]||'';
+  const novos=[];
+  $('apGrid').innerHTML=R.map((x,i)=>{ const antes=S.ao.ultimo[x.e]; const ganhou=!S.ao.prim&&antes!=null&&x.t>antes; if(ganhou) novos.push([x.e,x.t-antes]);
+    const nv=Math.min(x.n,24), vs=Array.from({length:nv},(_,k)=>`<i class="v ${ganhou&&k>=nv-(x.t-antes)?'novo':''}" style="animation-delay:${ganhou?(k-(nv-(x.t-antes)))*120:0}ms">✓</i>`).join('');
+    return `<div class="ap-card ${x.t?'':'zero'} ${ganhou?'pop':''} ${i<3&&x.t?'top':''}"><div class="ap-av">${av(x.e,86)}${medal(i)&&x.t?`<span class="ap-med">${medal(i)}</span>`:''}</div>
+      <div class="ap-nm">${esc(first(x.e))} ${esc((x.e.split(' ').slice(-1)[0]||'')!==first(x.e)?x.e.split(' ').slice(-1)[0]:'')}</div>
+      <div class="ap-n">${int(x.t)}</div><div class="ap-vs">${vs}${x.n>24?`<span class="mais">+${x.n-24}</span>`:''}${x.os?`<span class="ap-os" title="OSs abertas no SCAE">🔧 ${x.os} OS</span>`:''}</div>
+      <div class="ap-g">${x.t?Object.entries(x.g).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([g,n])=>`${esc(g.replace('Painel de Vencidos · ',''))} ${n}`).join(' · '):'ainda sem atuação'}</div>
+      ${ganhou?`<span class="ap-plus">+${x.t-antes}</span>`:''}</div>`; }).join('');
+  R.forEach(x=>S.ao.ultimo[x.e]=x.t); S.ao.prim=false;
+  novos.forEach(([e,n],k)=>setTimeout(()=>apToast(e,n),k*900));
+  if(novos.length) apConfete();
+}
+function apToast(e,n){ const b=$('apToasts'); if(!b) return; const t=document.createElement('div'); t.className='ap-toast'; t.innerHTML=`${av(e,40)}<div><b>${esc(first(e))}</b> concluiu ${n>1?n+' atuações':'mais uma atuação'}! 🎉</div>`; b.appendChild(t); setTimeout(()=>t.classList.add('sai'),4200); setTimeout(()=>t.remove(),5000); }
+function apConfete(){ const o=$('apOv'); if(!o) return; const cs=['#5FC1F0','#F2B36B','#9BC59D','#ffffff','#7FA7D8','#F28B82'];
+  for(let i=0;i<60;i++){ const p=document.createElement('i'); p.className='cf'; p.style.left=Math.random()*100+'vw'; p.style.background=cs[i%cs.length]; p.style.animationDuration=(1.8+Math.random()*1.6)+'s'; p.style.animationDelay=(Math.random()*.4)+'s'; p.style.transform=`rotate(${Math.random()*360}deg)`; o.appendChild(p); setTimeout(()=>p.remove(),4000); } }
+</script>
+<script>
+/* =====================================================================
    GESTÃO · CARGAS E USUÁRIOS
    ===================================================================== */
 S.gtab='cargas';
@@ -3424,7 +3890,7 @@ function dropBox(id,label,accept,fn){ return `<label class="drop">${label}<input
 function ultCarga(tipo){ const c=S.cargas.find(c=>c.tipo===tipo||(tipo==='procx'&&c.tipo==='carteira_mensal'));
   return c?`Última: ${esc(c.arquivo)} · ${compLbl(c.competencia)} · ${int(c.linhas)} linhas · ${fdt(c.enviado_em)}`:'Ainda não enviada'; }
 function cargasHTML(){
-  return `<div class="upl">${ciclosHTML()}
+  return `<div class="upl">${ciclosHTML()}${externoCardHTML()}
     <div class="card"><h3>1 · Carteira do mês</h3><p>Planilha da carteira dos executivos com <b>Matrícula</b> e <b>Executivo</b> (e, se tiver, Cliente, Curva, Carteira, Utilização, Situação, Bairro). Define de quem é cada matrícula naquele mês.</p>
       ${dropBox('upCartMes','📎 Anexar carteira do mês (.xlsx / .csv)','.xlsx,.xls,.csv','upArquivo')}
       <p class="mat" style="margin-top:8px">${ultCarga('carteira_exec')}</p></div>
@@ -4016,14 +4482,14 @@ function usuariosHTML(){
   return `<div class="card"><h2>Logins da Carteira Viva</h2>
     <p class="sub">Cada executivo cria a própria conta em <b>Primeiro acesso</b> (escolhe o nome dele e cria e-mail e senha) e vê só a própria carteira. Enquanto não criar, aparece como <b>ainda não criou</b> aqui. A gestão não se cadastra por fora: adicione com papel <b>Gestão</b> e o acesso é criado na hora (senha provisória <b>${SENHA_INICIAL}</b>, trocada no primeiro acesso).
     Se alguém esquecer a senha, clique em <b>Redefinir senha</b>: ela volta para a provisória e a pessoa troca de novo ao entrar.
-    O campo <b>Executivo</b> precisa ser o nome exatamente como aparece nas bases.</p></div>
+    O campo <b>Executivo</b> precisa ser o nome exatamente como aparece nas bases.<br><b>Só Metas PLR</b>: para quem não tem carteira. Cadastre com nome e e-mail e clique em <b>Criar acesso</b>: a pessoa entra só no card Metas PLR para anexar evidências e justificativas das metas individuais.</p></div>
   <div class="scroll" style="margin-top:14px"><table><thead><tr><th>Foto</th><th>Nome</th><th>Executivo (nas bases)</th><th>E-mail de acesso</th><th>Papel</th><th>Valida PLR</th><th>Ativo</th><th>Acesso</th><th></th></tr></thead><tbody>
   ${S.usuarios.map(u=>`<tr>
     <td>${u.executivo?`<label title="Trocar foto" style="cursor:pointer;display:inline-block;position:relative">${av(u.executivo,40)}<input type="file" accept="image/*" style="display:none" onchange="trocarFoto('${esc(u.executivo)}',this.files[0])"><span style="position:absolute;right:-4px;bottom:-2px;background:var(--navy);color:#fff;border-radius:50%;width:18px;height:18px;font-size:11px;display:grid;place-items:center">✎</span></label>`:av(u.nome,40)}</td>
     <td><input class="sel" id="un_${u.id}" value="${esc(u.nome)}" style="width:140px"></td>
     <td><input class="sel" id="ue_${u.id}" value="${esc(u.executivo||'')}" list="dlExec" style="width:150px"></td>
     <td><input class="sel" id="um_${u.id}" value="${esc(u.email||'')}" style="width:250px"></td>
-    <td><select class="sel" id="up_${u.id}"><option value="executivo" ${u.papel==='executivo'?'selected':''}>Executivo</option><option value="gestao" ${u.papel==='gestao'?'selected':''}>Gestão</option></select></td>
+    <td><select class="sel" id="up_${u.id}"><option value="executivo" ${u.papel==='executivo'?'selected':''}>Executivo</option><option value="gestao" ${u.papel==='gestao'?'selected':''}>Gestão</option><option value="plr" ${u.papel==='plr'?'selected':''}>Só Metas PLR</option></select></td>
     <td style="text-align:center"><input type="checkbox" id="uv_${u.id}" ${u.valida_plr?'checked':''}></td>
     <td style="text-align:center"><input type="checkbox" id="ua_${u.id}" ${u.ativo?'checked':''}></td>
     <td>${acesso(u)}</td>
@@ -4032,7 +4498,7 @@ function usuariosHTML(){
   <tr><td></td><td><input class="sel" id="un_new" placeholder="Novo usuário" style="width:140px"></td>
     <td><input class="sel" id="ue_new" list="dlExec" style="width:150px"></td>
     <td><input class="sel" id="um_new" style="width:250px" placeholder="executivo: deixe vazio"></td>
-    <td><select class="sel" id="up_new"><option value="executivo">Executivo</option><option value="gestao">Gestão</option></select></td>
+    <td><select class="sel" id="up_new"><option value="executivo">Executivo</option><option value="gestao">Gestão</option><option value="plr">Só Metas PLR</option></select></td>
     <td style="text-align:center"><input type="checkbox" id="uv_new"></td><td style="text-align:center"><input type="checkbox" id="ua_new" checked></td><td></td>
     <td><button class="btn ok sm" onclick="saveUser('new')">Adicionar</button></td></tr>
   </tbody></table></div><datalist id="dlExec">${ex.map(e=>`<option>${esc(e)}</option>`).join('')}</datalist>`;
@@ -4060,7 +4526,7 @@ async function criarLogin(email,existe){
 }
 async function saveUser(id){
   const g=p=>$(p+'_'+id);
-  const rec={nome:g('un').value.trim(),executivo:g('ue').value.trim()||null,email:(g('um').value.trim().toLowerCase()||(g('up').value==='gestao'?emailPadrao(g('un').value):''))||null,papel:g('up').value,valida_plr:g('uv').checked,ativo:g('ua').checked};
+  const rec={nome:g('un').value.trim(),executivo:g('ue').value.trim()||null,email:(g('um').value.trim().toLowerCase()||(g('up').value!=='executivo'?emailPadrao(g('un').value):''))||null,papel:g('up').value,valida_plr:g('uv').checked,ativo:g('ua').checked};
   if(!rec.nome) return toast('Informe o nome.',true);
   const {error}= id==='new' ? await sb.from('usuarios').insert(rec) : await sb.from('usuarios').update(rec).eq('id',id);
   if(error) return toast(error.message,true);
