@@ -3704,7 +3704,7 @@ async function loadExterno(desde){ try{ return await fetchAll(()=>{ let q=sb.fro
 /* ---------- 1) importador ---------- */
 function externoCardHTML(){
   const ult=o=>{ const c=S.cargas.find(c=>c.tipo==='externo'&&c.detalhe?.origem===o); return c?`${fdt(c.enviado_em)} · ${int(c.linhas)} linhas`:'ainda não enviada'; };
-  return `<div class="card"><h3>Atividades externas · SCAE e Painel de Vencidos</h3><p>OSs abertas no SCAE (2× por dia), acionamentos e produtividade do Painel de Vencidos. Entram no <b>Controle de atuação</b> e no modo <b>Apresentar</b>. Pode subir o mesmo arquivo de novo: o que já entrou (mesmo nº de OS / identificador) não duplica.</p>
+  return `<div class="card"><h3>Atividades externas · SCAE e Painel de Vencidos</h3><p>OSs abertas no SCAE (2× por dia) e os acionamentos do Painel de Vencidos. Entram no <b>Controle de atuação</b> e no modo <b>Apresentar</b>. Pode subir o mesmo arquivo de novo: o que já entrou (mesmo nº de OS / identificador) não duplica.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${S.cargas.some(c=>c.tipo==='painel_vencidos')?`<button class="btn sm" onclick="pvSync(false,false)">↻ Sincronizar Painel de Vencidos</button><button class="btn sm sec" onclick="pvSync(false,true)" title="Busca de novo todo o histórico do painel e substitui o que tinha vindo automático">Buscar histórico completo</button><button class="btn sm sec" onclick="pvConectar()">Reconectar</button>`:`<button class="btn sm" onclick="pvConectar()">🔗 Conectar ao Painel de Vencidos (automático)</button>`}</div>
     ${(()=>{ const c=S.cargas.find(c=>c.tipo==='painel_vencidos'); const se=c?Object.entries(c.detalhe?.sem_executivo||{}):[]; return c?`<p class="mat" style="margin:0 0 10px">Painel de Vencidos: última sincronização ${fdt(c.enviado_em)} · ${int(c.linhas)} registros${c.detalhe?.por_origem?' ('+Object.entries(c.detalhe.por_origem).map(([k,n])=>int(n)+' '+k.replace('Painel de Vencidos · ','').toLowerCase()).join(', ')+')':''}${se.length?`<br><span style="color:#b8484f">Nomes não reconhecidos: ${se.slice(0,8).map(([k,n])=>esc(k)+' ('+n+')').join(', ')}</span>`:''}</p>`:''; })()}
     ${dropBox('upExt','📎 Ou anexar planilha (.xlsx / .csv)','.xlsx,.xls,.csv','upExterno')}
@@ -3818,18 +3818,19 @@ async function pvBuscar(c,desde,umLote){
 async function pvSync(silencio,tudo){
   if(!S.gestao) return; const c=await pvCfg(); if(!c) return silencio?null:toast('Painel de Vencidos ainda não conectado.',true);
   const ult=S.cargas.find(x=>x.tipo==='painel_vencidos');
-  const completo=tudo||!ult||!(ult.detalhe&&ult.detalhe.v>=3); if(completo) silencio=false;   // falta o histórico: busca tudo, mesmo que tenha sincronizado há pouco
+  const completo=tudo||!ult||!(ult.detalhe&&ult.detalhe.v>=4); if(completo) silencio=false;   // falta o histórico: busca tudo, mesmo que tenha sincronizado há pouco
   if(silencio&&ult&&Date.now()-new Date(ult.enviado_em)<2*36e5) return;
   if(completo) toast('Painel de Vencidos: buscando o histórico completo…');
   const desde=completo?'2025-01-01':new Date(Date.now()-7*864e5).toISOString().slice(0,10);
   try{
     const rows=await pvBuscar(c,desde), semEx={}; const out=[];
-    for(const x of rows){ const ex=casaExec(x.executivo); if(!ex){ semEx[x.executivo]=(semEx[x.executivo]||0)+1; continue; }
+    for(const x of rows){ if(x.origem!==ORIG_EXT[1]) continue;   // do painel, só os ACIONAMENTOS entram na atuação
+      const ex=casaExec(x.executivo); if(!ex){ semEx[x.executivo]=(semEx[x.executivo]||0)+1; continue; }
       out.push({origem:x.origem,data:x.data,executivo:ex,matricula:x.matricula||null,quantidade:1,identificador:x.identificador,detalhe:x.detalhe||null}); }
     // busca completa = substitui tudo o que veio automático do painel (as planilhas subidas à mão ficam)
     if(completo){ for(const o of [ORIG_EXT[1],ORIG_EXT[2]]){ const {error}=await sb.from('controle_externo').delete().eq('origem',o).is('lote',null); if(error) throw error; } }
     for(let i=0;i<out.length;i+=500){ const {error}=await sb.from('controle_externo').upsert(out.slice(i,i+500),{onConflict:'origem,identificador',ignoreDuplicates:true}); if(error) throw error; if(!silencio&&out.length>2000&&i%5000===0) toast(`Gravando… ${int(i)} de ${int(out.length)}`); }
-    await sb.from('cargas').insert({tipo:'painel_vencidos',competencia:nowComp(),arquivo:'Painel de Vencidos (automático)',linhas:out.length,detalhe:{v:3,desde,completo,sem_executivo:semEx,por_origem:out.reduce((m,x)=>(m[x.origem]=(m[x.origem]||0)+1,m),{})}});
+    await sb.from('cargas').insert({tipo:'painel_vencidos',competencia:nowComp(),arquivo:'Painel de Vencidos (automático)',linhas:out.length,detalhe:{v:4,desde,completo,sem_executivo:semEx,por_origem:out.reduce((m,x)=>(m[x.origem]=(m[x.origem]||0)+1,m),{})}});
     S.ctl.t=0; await reload('cargas'); if(!silencio){ const se=Object.keys(semEx); const po=out.reduce((m,x)=>(m[x.origem.replace('Painel de Vencidos · ','')]=(m[x.origem.replace('Painel de Vencidos · ','')]||0)+1,m),{}); toast(`Painel de Vencidos: ${Object.entries(po).map(([k,n])=>int(n)+' '+k.toLowerCase()).join(' · ')||'0 registros'} desde ${fdate(desde)}${se.length?` · ${se.length} nome(s) não reconhecido(s)`:''}`); render(); }
   }catch(e){ if(!silencio) toast('Painel de Vencidos: '+(e.message||e),true); }
 }
