@@ -459,6 +459,9 @@ body.ap-aberto{overflow:hidden}
 #apOv i.cf{position:fixed;top:-12px;width:9px;height:14px;border-radius:2px;animation:apCf linear forwards;z-index:9998}
 @keyframes apCf{to{top:105vh;transform:rotate(720deg) translateX(40px)}}
 @media(max-width:900px){.ap-sum{grid-template-columns:1fr 1fr}}
+.ap-vs i.v.and{background:transparent;border:2px solid #9fc3ea;color:#cfe3f8;font-size:11px}
+.ap-lc{font-size:12px;color:#cfe3f8;margin:-2px 0 8px;min-height:15px}.ap-lc b{color:#9BE2A5}
+.cc-n,.and-n{font-weight:700;color:#a0a9b6;white-space:nowrap}.cc-n.on{color:#1f7a45}.and-n.on{color:#b06a1c}
 </style>
 </head>
 <body>
@@ -2604,8 +2607,8 @@ function ctlMonta(hist,recs,cobs,ced=[]){
   // cada "salvar" gera várias linhas no histórico (uma por campo): junta em uma atuação
   const g=new Map();
   for(const h of hist){ const k=`${h.acao_id}|${h.matricula}|${h.por||''}|${String(h.em).slice(0,19)}`; let a=g.get(k);
-    if(!a){ const b=S.acao.find(x=>x.acao_id===h.acao_id&&x.matricula===h.matricula)||{}; a={tipo:h.acao_id,matricula:h.matricula,cliente:b.cliente||'',dono:b.executivo||'',por:nomeDeEmail(h.por,b.executivo),email:h.por,em:new Date(h.em),campos:[],status:null,obs:null}; g.set(k,a); }
-    a.campos.push(`${CAMPO_L[h.campo]||h.campo}: ${h.para??'—'}`); if(h.campo==='status_atuacao'||(h.campo==='status'&&!a.status)) a.status=h.para; if(h.campo==='observacao') a.obs=h.para; }
+    if(!a){ const b=S.acao.find(x=>x.acao_id===h.acao_id&&x.matricula===h.matricula)||{}; a={tipo:h.acao_id,matricula:h.matricula,cliente:b.cliente||'',dono:b.executivo||'',por:nomeDeEmail(h.por,b.executivo),email:h.por,em:new Date(h.em),campos:[],status:null,obs:null,atual:b.status_atuacao||b.status||null}; g.set(k,a); }
+    a.campos.push(`${CAMPO_L[h.campo]||h.campo}: ${h.para??'—'}`); if(h.campo==='status_atuacao'||(h.campo==='status'&&!a.status)) a.status=h.para; if(h.campo==='observacao') a.obs=h.para; if(['status_atuacao','pode_antecipar','fatura_antecipada','data_antecipar','os','visita_realizada'].includes(h.campo)&&h.para) a.decidiu=true; }
   const L=[...g.values()];
   for(const r of recs) L.push({tipo:'rec',matricula:r.matricula,cliente:r.cliente||'',dono:r.executivo||'',por:nomeDeEmail(r.solicitante_email,r.executivo),email:r.solicitante_email,em:new Date(r.criado_em),campos:[`Pagamento: ${r.tipo_pagamento||''}`,`Saldo c/ desconto: ${money2(r.saldo_desconto)}`],status:'Solicitada · '+(r.status||''),obs:r.resumo||null});
   for(const o of cobs) L.push({tipo:'obs',matricula:o.matricula,cliente:(S.cart.base||{})[o.matricula]?.cliente||saldoMat(o.matricula)?.cliente||'',dono:o.executivo||'',por:nomeDeEmail(o.atualizado_por,o.executivo),email:o.atualizado_por,em:new Date(o.atualizado_em),campos:[],status:'Observação de controle',obs:o.observacao});
@@ -3684,6 +3687,16 @@ const ORIG_EXT=['SCAE · OS aberta','Painel de Vencidos · Acionamento','Painel 
 const GRUPO_CTL = t => typeof t==='number'?'Plano de Atuação':t==='rec'?'Recuperação de Cortados':t==='ced'?'CEDOC':t==='obs'?'Obs. de controle':String(t).startsWith('ext:')?String(t).slice(4):String(t);
 const COR_GRUPO={'Plano de Atuação':'#1F4E79','Recuperação de Cortados':'#3D7CC9','CEDOC':'#7FA7D8','Obs. de controle':'#B9D0EC','SCAE · OS aberta':'#F2B36B','Painel de Vencidos · Acionamento':'#9BC59D','Painel de Vencidos · Produtividade':'#C9A3D9'};
 const qtd = a => +a.q||1;
+/* concluída = a atuação chegou a um desfecho; o resto conta como "em andamento" (fez algo, ainda sem desfecho) */
+const RX_CONC=/pagamento identificado|acordo aceito|acordo formalizado|recuperad|finaliz|encaminhado jur|proposta recusada|acordo recusado|faturad|conclu[ií]d|resolvid|^pago|parcelamento realizado|agendad|enviado ao faturamento|antecipad|a vencer|cumprid|cancelamento realizado|cancelamento aprovado/i;
+function concluida(a){ const t=a.tipo;
+  if(String(t).startsWith('ext:')) return true;
+  if(t==='obs') return false; if(t==='rec') return true;
+  if(t==='ced') return a.status==='Resolvido'||a.status==='Encerrado';
+  if(t===3||t===4||t===5) return !!a.decidiu;
+  const st=a.status||'';   // só o que ESTA atuação registrou (uma observação numa matrícula já resolvida é acompanhamento)
+  if(t===7&&typeof efeitoCob==='function'&&efeitoCob(st)) return true;
+  return RX_CONC.test(st); }
 const soma = L => L.reduce((s,a)=>s+qtd(a),0);
 function extEventos(X){ return (X||[]).map(x=>({tipo:'ext:'+x.origem,matricula:x.matricula||0,cliente:x.detalhe||'',dono:x.executivo,por:x.executivo,email:null,em:new Date(x.data),campos:[x.origem+(x.identificador?' · '+x.identificador:'')],status:null,obs:x.detalhe||null,q:+x.quantidade||1})); }
 async function loadExterno(desde){ try{ return await fetchAll(()=>{ let q=sb.from('controle_externo').select('*').order('data'); if(desde) q=q.gte('data',desde); return q; }); }catch(_){ return []; } }
@@ -3834,8 +3847,8 @@ function ctlDashHTML(){
   const ini=new Date(hoje.getFullYear(),hoje.getMonth(),1), fim=new Date(hoje.getFullYear(),hoje.getMonth()+1,0);
   const duP=Math.max(1,duEntre(ini,hoje)), duT=duEntre(ini,fim), duR=Math.max(0,duT-duP), proj=Math.round(aCur/duP*duT);
   const varP=aPrev?(aCur-aPrev)/aPrev:null, projP=aPrev?proj/aPrev:null;
-  const exs={}; L.forEach(a=>{ const k=mk(a.em); if(k!==cur&&k!==prev) return; const e=a.por||'—'; (exs[e]=exs[e]||{c:0,p:0}); exs[e][k===cur?'c':'p']+=qtd(a); });
-  (S.usuarios||[]).filter(u=>u.papel==='executivo'&&u.ativo!==false&&u.executivo&&(!f||u.executivo===f)).forEach(u=>{ exs[u.executivo]=exs[u.executivo]||{c:0,p:0}; });
+  const exs={}; L.forEach(a=>{ const k=mk(a.em); if(k!==cur&&k!==prev) return; const e=a.por||'—'; (exs[e]=exs[e]||{c:0,p:0,cc:0}); exs[e][k===cur?'c':'p']+=qtd(a); if(k===cur&&concluida(a)) exs[e].cc+=qtd(a); });
+  (S.usuarios||[]).filter(u=>u.papel==='executivo'&&u.ativo!==false&&u.executivo&&(!f||u.executivo===f)).forEach(u=>{ exs[u.executivo]=exs[u.executivo]||{c:0,p:0,cc:0}; });
   const R=Object.entries(exs).map(([e,v])=>{ const pj=Math.round(v.c/duP*duT); const falta=Math.max(0,v.p-v.c); const porDia=duR?Math.ceil(falta/duR):falta;
       const st=!v.p&&!v.c?{t:'Sem atuação',k:'bad'}:!v.p?{t:'Novo no mês',k:'ok'}:pj>=v.p?{t:'No ritmo',k:'ok'}:{t:`Acelerar +${porDia}/dia`,k:porDia>3?'bad':'warn'};
       return {e,...v,pj,st}; }).sort((a,b)=>b.c-a.c);
@@ -3857,12 +3870,12 @@ function ctlDashHTML(){
           <div class="kx"><b>${(aCur/duP).toLocaleString('pt-BR',{maximumFractionDigits:1})}</b><span>média por dia útil</span></div>
         </div></div></div>
     <div class="ed-lbl" style="margin-top:8px">Por executivo · ${mesLbl(cur)} comparado com ${mesLbl(prev)}</div>
-    <div class="scroll"><table class="ex-tb"><thead><tr><th>Executivo</th><th style="min-width:220px">${mesLbl(cur)} <span class="mat">(barra clara = ${mesLbl(prev)})</span></th><th class="r">${mesLbl(cur)}</th><th class="r">${mesLbl(prev)}</th><th class="r">Projeção</th><th>Situação</th></tr></thead><tbody>
+    <div class="scroll"><table class="ex-tb"><thead><tr><th>Executivo</th><th style="min-width:220px">${mesLbl(cur)} <span class="mat">(barra clara = ${mesLbl(prev)})</span></th><th class="r">Realizadas ${mesLbl(cur)}</th><th class="r">Concluídas</th><th class="r">Em andamento</th><th class="r">${mesLbl(prev)}</th><th class="r">Projeção</th><th>Situação</th></tr></thead><tbody>
       ${R.map(x=>`<tr style="cursor:pointer" onclick="ctlDet('${esc(x.e)}')"><td>${pessoa(x.e,24)}</td>
         <td><div class="pbar dual"><i class="prev" style="width:${Math.round(x.p/mx*100)}%"></i><i class="${x.st.k==='bad'?'bad':x.st.k==='warn'?'mid':''}" style="width:${Math.max(x.c?2:0,Math.round(x.c/mx*100))}%"></i></div></td>
-        <td class="r"><b>${int(x.c)}</b></td><td class="r">${int(x.p)}</td><td class="r">${int(x.pj)}</td><td><span class="sit-pill ${x.st.k}">${x.st.t}</span></td></tr>`).join('')}
+        <td class="r"><b>${int(x.c)}</b></td><td class="r"><span class="cc-n ${x.cc?'on':''}">✓ ${int(x.cc)}</span></td><td class="r"><span class="and-n ${x.c-x.cc?'on':''}">◔ ${int(x.c-x.cc)}</span></td><td class="r">${int(x.p)}</td><td class="r">${int(x.pj)}</td><td><span class="sit-pill ${x.st.k}">${x.st.t}</span></td></tr>`).join('')}
     </tbody></table></div>
-    <p class="mat" style="margin-top:8px">Projeção = ritmo de ${mesLbl(cur)} até hoje × dias úteis do mês. "Acelerar +N/dia" = quanto falta por dia útil (${duR} restantes) para igualar ${mesLbl(prev)}.</p></div>`;
+    <p class="mat" style="margin-top:8px"><b>Realizadas</b> = tudo o que o executivo registrou · <b>✓ concluídas</b> = chegaram a um desfecho (pago, acordo, agendado, faturado, resolvido, OS aberta, acionamento) · <b>◔ em andamento</b> = fez algo, ainda sem desfecho (contato, aguardando, observação). Projeção = ritmo de ${mesLbl(cur)} até hoje × dias úteis do mês. "Acelerar +N/dia" = quanto falta por dia útil (${duR} restantes) para igualar ${mesLbl(prev)}.</p></div>`;
 }
 function drawCtlDash(){
   const c=$('chCtlMes'); if(!c||!S.ctlDash||typeof Chart==='undefined') return; const D=S.ctlDash;
@@ -3902,30 +3915,32 @@ async function apTick(reset){
 }
 function apDesenha(L,X){
   const per=S.ao.per, ex={};
-  (S.usuarios||[]).filter(u=>u.papel==='executivo'&&u.ativo!==false&&u.executivo).forEach(u=>ex[u.executivo]={n:0,os:0,g:{}});
-  L.forEach(a=>{ const e=a.por; if(!e||e==='—') return; const o=(ex[e]=ex[e]||{n:0,os:0,g:{}}); const gp=GRUPO_CTL(a.tipo);
-    if(gp===ORIG_EXT[0]) o.os+=qtd(a); else o.n+=qtd(a); o.g[gp]=(o.g[gp]||0)+qtd(a); });
-  const R=Object.entries(ex).map(([e,v])=>({e,...v,t:v.n+v.os})).sort((a,b)=>b.t-a.t||a.e.localeCompare(b.e));
-  const tot=R.reduce((s,x)=>s+x.t,0), ativos=R.filter(x=>x.t).length, totOS=R.reduce((s,x)=>s+x.os,0);
+  (S.usuarios||[]).filter(u=>u.papel==='executivo'&&u.ativo!==false&&u.executivo).forEach(u=>ex[u.executivo]={n:0,nc:0,os:0,g:{}});
+  L.forEach(a=>{ const e=a.por; if(!e||e==='—') return; const o=(ex[e]=ex[e]||{n:0,nc:0,os:0,g:{}}); const gp=GRUPO_CTL(a.tipo);
+    if(gp===ORIG_EXT[0]) o.os+=qtd(a); else { o.n+=qtd(a); if(concluida(a)) o.nc+=qtd(a); } o.g[gp]=(o.g[gp]||0)+qtd(a); });
+  const R=Object.entries(ex).map(([e,v])=>({e,...v,t:v.n+v.os})).sort((a,b)=>b.t-a.t||b.nc-a.nc||a.e.localeCompare(b.e));
+  const tot=R.reduce((s,x)=>s+x.t,0), ativos=R.filter(x=>x.t).length, totOS=R.reduce((s,x)=>s+x.os,0), totC=R.reduce((s,x)=>s+x.nc,0);
   const ultOS=(X||[]).filter(x=>x.origem===ORIG_EXT[0]).map(x=>x.carregado_em).sort().at(-1);
   $('apTit').textContent=per==='hoje'?'Atuações de hoje':'Atuações da semana'; $('apPer').textContent=per==='hoje'?'Ver semana':'Ver hoje';
-  $('apSum').innerHTML=`<div class="ap-k"><b>${int(tot)}</b><span>atuações ${per==='hoje'?'hoje':'na semana'}</span></div><div class="ap-k"><b>${ativos}/${R.length}</b><span>executivos já atuaram</span></div>
+  $('apSum').innerHTML=`<div class="ap-k"><b>${int(tot)}</b><span>realizadas ${per==='hoje'?'hoje':'na semana'} · <b style="display:inline;font-size:inherit;color:#9BE2A5">✓ ${int(totC)} concluídas</b></span></div><div class="ap-k"><b>${ativos}/${R.length}</b><span>executivos já atuaram</span></div>
     <div class="ap-k"><b>${int(totOS)}</b><span>OSs abertas no SCAE${ultOS?` · atualizado às ${new Date(ultOS).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}`:''}</span></div>
     <div class="ap-k wide"><div class="pbar"><i style="width:${R.length?Math.round(ativos/R.length*100):0}%"></i></div><span>${R.length?pct(ativos/R.length,0):'—'} do time em ação</span></div>`;
   const medal=i=>['🥇','🥈','🥉'][i]||'';
   const novos=[];
-  $('apGrid').innerHTML=R.map((x,i)=>{ const antes=S.ao.ultimo[x.e]; const ganhou=!S.ao.prim&&antes!=null&&x.t>antes; if(ganhou) novos.push([x.e,x.t-antes]);
-    const nv=Math.min(x.n,24), vs=Array.from({length:nv},(_,k)=>`<i class="v ${ganhou&&k>=nv-(x.t-antes)?'novo':''}" style="animation-delay:${ganhou?(k-(nv-(x.t-antes)))*120:0}ms">✓</i>`).join('');
+  $('apGrid').innerHTML=R.map((x,i)=>{ const ant=S.ao.ultimo[x.e]||null, antes=ant?ant.t:null; const ganhou=!S.ao.prim&&antes!=null&&x.t>antes; const novasC=ganhou?Math.max(0,x.nc-(ant.nc||0)):0; if(ganhou) novos.push([x.e,x.t-antes,novasC]);
+    const na=x.n-x.nc, nv=Math.min(x.nc,24), npa=Math.min(na,24-nv);
+    const vs=Array.from({length:nv},(_,k)=>`<i class="v ${novasC&&k>=nv-novasC?'novo':''}" style="animation-delay:${novasC?(k-(nv-novasC))*120:0}ms">✓</i>`).join('')
+      +Array.from({length:npa},(_,k)=>`<i class="v and ${ganhou&&!novasC&&k>=npa-(x.t-antes)?'novo':''}" title="em andamento">◔</i>`).join('');
     return `<div class="ap-card ${x.t?'':'zero'} ${ganhou?'pop':''} ${i<3&&x.t?'top':''}"><div class="ap-av">${av(x.e,86)}${medal(i)&&x.t?`<span class="ap-med">${medal(i)}</span>`:''}</div>
       <div class="ap-nm">${esc(first(x.e))} ${esc((x.e.split(' ').slice(-1)[0]||'')!==first(x.e)?x.e.split(' ').slice(-1)[0]:'')}</div>
-      <div class="ap-n">${int(x.t)}</div><div class="ap-vs">${vs}${x.n>24?`<span class="mais">+${x.n-24}</span>`:''}${x.os?`<span class="ap-os" title="OSs abertas no SCAE">🔧 ${x.os} OS</span>`:''}</div>
+      <div class="ap-n">${int(x.t)}</div><div class="ap-lc">${x.n?`<b>✓ ${x.nc}</b> concluída${x.nc===1?'':'s'} · ◔ ${na} em andamento`:x.os?'':'&nbsp;'}</div><div class="ap-vs">${vs}${x.n>24?`<span class="mais">+${x.n-24}</span>`:''}${x.os?`<span class="ap-os" title="OSs abertas no SCAE">🔧 ${x.os} OS</span>`:''}</div>
       <div class="ap-g">${x.t?Object.entries(x.g).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([g,n])=>`${esc(g.replace('Painel de Vencidos · ',''))} ${n}`).join(' · '):'ainda sem atuação'}</div>
       ${ganhou?`<span class="ap-plus">+${x.t-antes}</span>`:''}</div>`; }).join('');
-  R.forEach(x=>S.ao.ultimo[x.e]=x.t); S.ao.prim=false;
-  novos.forEach(([e,n],k)=>setTimeout(()=>apToast(e,n),k*900));
+  R.forEach(x=>S.ao.ultimo[x.e]={t:x.t,nc:x.nc}); S.ao.prim=false;
+  novos.forEach(([e,n,c],k)=>setTimeout(()=>apToast(e,n,c),k*900));
   if(novos.length) apConfete();
 }
-function apToast(e,n){ const b=$('apToasts'); if(!b) return; const t=document.createElement('div'); t.className='ap-toast'; t.innerHTML=`${av(e,40)}<div><b>${esc(first(e))}</b> concluiu ${n>1?n+' atuações':'mais uma atuação'}! 🎉</div>`; b.appendChild(t); setTimeout(()=>t.classList.add('sai'),4200); setTimeout(()=>t.remove(),5000); }
+function apToast(e,n,c){ const b=$('apToasts'); if(!b) return; const t=document.createElement('div'); t.className='ap-toast'; t.innerHTML=`${av(e,40)}<div><b>${esc(first(e))}</b> ${c?`concluiu ${c>1?c+' atuações':'mais uma atuação'}! 🎉`:`registrou ${n>1?n+' atuações':'mais uma atuação'} · seguindo! 💪`}</div>`; b.appendChild(t); setTimeout(()=>t.classList.add('sai'),4200); setTimeout(()=>t.remove(),5000); }
 function apConfete(){ const o=$('apOv'); if(!o) return; const cs=['#5FC1F0','#F2B36B','#9BC59D','#ffffff','#7FA7D8','#F28B82'];
   for(let i=0;i<60;i++){ const p=document.createElement('i'); p.className='cf'; p.style.left=Math.random()*100+'vw'; p.style.background=cs[i%cs.length]; p.style.animationDuration=(1.8+Math.random()*1.6)+'s'; p.style.animationDelay=(Math.random()*.4)+'s'; p.style.transform=`rotate(${Math.random()*360}deg)`; o.appendChild(p); setTimeout(()=>p.remove(),4000); } }
 </script>
