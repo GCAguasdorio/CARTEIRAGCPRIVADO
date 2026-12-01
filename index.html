@@ -719,7 +719,7 @@ async function start(){
   render();
   if(S.trocarSenha) openTrocaSenha(true);
   if(S.gestao && typeof syncPainelTime==='function') setTimeout(()=>syncPainelTime(true),1500);
-  if(S.gestao && typeof pvSync==='function') setTimeout(()=>pvSync(true,false),3000);
+  // Painel de Vencidos: o histórico anterior já foi importado; daqui em diante entra pela base enviada em Cargas
 }
 async function loadAll(){
   if(S.soPlr){ // acesso só às Metas PLR: carrega apenas o necessário
@@ -3718,10 +3718,9 @@ async function loadExterno(desde){ try{ return await fetchAll(()=>{ let q=sb.fro
 /* ---------- 1) importador ---------- */
 function externoCardHTML(){
   const ult=o=>{ const c=S.cargas.find(c=>c.tipo==='externo'&&c.detalhe?.origem===o); return c?`${fdt(c.enviado_em)} · ${int(c.linhas)} linhas`:'ainda não enviada'; };
-  return `<div class="card"><h3>Atividades externas · SCAE e Painel de Vencidos</h3><p>OSs abertas no SCAE (2× por dia) e os acionamentos do Painel de Vencidos. Entram no <b>Controle de atuação</b> e no modo <b>Apresentar</b>. Pode subir o mesmo arquivo de novo: o que já entrou (mesmo nº de OS / identificador) não duplica.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${S.cargas.some(c=>c.tipo==='painel_vencidos')?`<button class="btn sm" onclick="pvSync(false,false)">↻ Sincronizar Painel de Vencidos</button><button class="btn sm sec" onclick="pvSync(false,true)" title="Busca de novo todo o histórico do painel e substitui o que tinha vindo automático">Buscar histórico completo</button><button class="btn sm sec" onclick="pvConectar()">Reconectar</button>`:`<button class="btn sm" onclick="pvConectar()">🔗 Conectar ao Painel de Vencidos (automático)</button>`}</div>
-    ${(()=>{ const c=S.cargas.find(c=>c.tipo==='painel_vencidos'); const se=c?Object.entries(c.detalhe?.sem_executivo||{}):[]; return c?`<p class="mat" style="margin:0 0 10px">Painel de Vencidos: última sincronização ${fdt(c.enviado_em)} · ${int(c.linhas)} registros${c.detalhe?.por_origem?' ('+Object.entries(c.detalhe.por_origem).map(([k,n])=>int(n)+' '+k.replace('Painel de Vencidos · ','').toLowerCase()).join(', ')+')':''}${se.length?`<br><span style="color:#b8484f">Nomes não reconhecidos: ${se.slice(0,8).map(([k,n])=>esc(k)+' ('+n+')').join(', ')}</span>`:''}</p>`:''; })()}
-    ${dropBox('upExt','📎 Ou anexar planilha (.xlsx / .csv)','.xlsx,.xls,.csv','upExterno')}
+  return `<div class="card"><h3>Atividades externas · SCAE e Painel de Vencidos</h3><p>OSs abertas no SCAE (2× por dia) e a base de acionamentos do Painel de Vencidos (inclusive a de fechamento do mês). Entram no <b>Controle de atuação</b> e no modo <b>Apresentar</b>. O que já entrou (mesmo nº de OS / solicitação) não duplica.</p>
+    ${(()=>{ const c=S.cargas.find(c=>c.tipo==='painel_vencidos'); return c?`<p class="mat" style="margin:0 0 10px">Histórico anterior do Painel de Vencidos já importado (${int(c.linhas)} acionamentos, até ${fdt(c.enviado_em)}). Daqui em diante os acionamentos entram pela base que vocês sobem aqui.</p>`:''; })()}
+    ${dropBox('upExt','📎 Anexar planilha (.xlsx / .csv)','.xlsx,.xls,.csv','upExterno')}
     <p class="mat" style="margin-top:8px">${ORIG_EXT.map(o=>`${esc(o)}: ${ult(o)}`).join('<br>')}</p></div>`;
 }
 const ALI_EXT={data:['datapedido','data','dataabertura','dtabertura','datahora','dataacionamento','datadaacao','dataregistro','dt','dia','criadoem'],
@@ -3753,6 +3752,7 @@ async function upExterno(file){
       <div class="fld"><label>Quantidade <span class="mat">(sem coluna = 1 por linha)</span></label>${sel('quantidade')}</div>
       <div class="fld"><label>Nº da OS / identificador <span class="mat">(evita duplicar)</span></label>${sel('identificador')}</div>
       <div class="fld"><label>Detalhe (serviço, tipo…)</label>${sel('detalhe')}</div>
+      <div class="fld full"><label style="display:flex;gap:8px;align-items:flex-start;font-weight:600;cursor:pointer"><input type="checkbox" id="xm_subst" ${orig===ORIG_EXT[1]?'checked':''} style="margin-top:3px" onchange="extPrevia()"> <span>Base de fechamento: substituir o que já existe desta origem nos meses do arquivo<br><span class="mat" style="font-weight:400">Use para a base fechada do mês (ex.: novembro). Os meses que o arquivo cobre passam a valer exatamente como estão na planilha; os outros meses não mudam.</span></span></label></div>
       <div class="full" id="xm_prev"></div></div></div>
     <div class="mf"><button class="btn sec" onclick="closeModal()">Cancelar</button><button class="btn sec" onclick="extPrevia()">Conferir</button><button class="btn" onclick="extGravar()">Gravar</button></div></div>`);
     extPrevia();
@@ -3790,16 +3790,25 @@ function extPrevia(){
   const ds=x.out.map(r=>r.data).sort(), exs=new Set(x.out.map(r=>r.executivo)), se=Object.entries(x.semEx);
   $('xm_prev').innerHTML=`<div class="msg ${x.out.length?'ok':'err'}"><b>${int(x.out.length)}</b> registros prontos · ${int(soma(x.out.map(r=>({q:r.quantidade}))))} no total · ${exs.size} executivo(s)${ds.length?` · ${fdt(ds[0])} a ${fdt(ds.at(-1))}`:''}</div>
     ${se.length?`<div class="msg err" style="margin-top:8px">Não reconheci ${se.length} nome(s) de executivo (${int(se.reduce((s,[,n])=>s+n,0))} linhas ficam de fora): ${se.slice(0,12).map(([k,n])=>`<b>${esc(k)}</b> (${n})`).join(', ')}${se.length>12?'…':''}<br><span class="mat">Para entrarem, o nome precisa estar igual ao da carteira (ou ser o login/e-mail cadastrado em Usuários).</span></div>`:''}
-    ${x.semData.length?`<div class="msg info" style="margin-top:8px">${x.semData.length} linha(s) sem data válida ficam de fora.</div>`:''}`;
+    ${x.semData.length?`<div class="msg info" style="margin-top:8px">${x.semData.length} linha(s) sem data válida ficam de fora.</div>`:''}
+    ${$('xm_subst')?.checked&&x.out.length?`<div class="msg info" style="margin-top:8px">Fechamento: os registros de <b>${esc(x.o)}</b> em ${extMeses(x.out).map(k=>mesCurto(k)).join(', ')} serão substituídos por esta planilha.</div>`:''}`;
   return x;
 }
+function extMeses(out){ return [...new Set(out.map(r=>{ const d=new Date(r.data); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }))].sort(); }
 async function extGravar(){
   const x=extPrevia(); if(x.erro||!x.out.length) return toast(x.erro||'Nada para gravar.',true);
-  const lote=crypto.randomUUID?crypto.randomUUID():String(Date.now()); let n=0;
-  for(let i=0;i<x.out.length;i+=500){ const ch=x.out.slice(i,i+500).map(r=>({...r,lote}));
-    const {error}=await sb.from('controle_externo').upsert(ch,{onConflict:'origem,identificador',ignoreDuplicates:true}); if(error) return toast(error.message.includes('controle_externo')?'Rode o SQL 31 no Supabase antes.':error.message,true); n+=ch.length; }
-  await sb.from('cargas').insert({tipo:'externo',competencia:nowComp(),arquivo:S.extUp.arquivo,linhas:n,detalhe:{origem:x.o}});
-  closeModal(); upMsg(`<div class="msg ok">${esc(x.o)}: ${int(n)} registros conferidos (os já existentes não duplicam).</div>`); S.ctl.t=0; await reload('cargas'); render();
+  const subst=!!$('xm_subst')?.checked, meses=extMeses(x.out);
+  if(subst&&!confirm(`Substituir os registros de "${x.o}" em ${meses.map(mesCurto).join(', ')} por esta planilha?`)) return;
+  const lote=crypto.randomUUID?crypto.randomUUID():String(Date.now()); let n=0, novos=0, apagados=0;
+  try{
+    if(subst) for(const k of meses){ const [y,m]=k.split('-').map(Number);
+      const {data,error}=await sb.from('controle_externo').delete().eq('origem',x.o).gte('data',new Date(y,m-1,1).toISOString()).lt('data',new Date(y,m,1).toISOString()).select('id');
+      if(error) throw error; apagados+=(data||[]).length; }
+    for(let i=0;i<x.out.length;i+=500){ const ch=x.out.slice(i,i+500).map(r=>({...r,lote}));
+      const {data,error}=await sb.from('controle_externo').upsert(ch,{onConflict:'origem,identificador',ignoreDuplicates:true}).select('id'); if(error) throw error; n+=ch.length; novos+=(data||[]).length; }
+  }catch(e){ return toast(String(e.message||e).includes('controle_externo')?'Rode o SQL 31 no Supabase antes.':(e.message||String(e)),true); }
+  await sb.from('cargas').insert({tipo:'externo',competencia:nowComp(),arquivo:S.extUp.arquivo,linhas:n,detalhe:{origem:x.o,fechamento:subst,meses,novos,substituidos:apagados}});
+  closeModal(); upMsg(`<div class="msg ok">${esc(x.o)}: ${int(n)} registros conferidos · ${int(novos)} gravados${subst?` (fechamento de ${meses.map(mesCurto).join(', ')}: ${int(apagados)} anteriores substituídos)`:` · ${int(n-novos)} já existiam e não duplicaram`}.</div>`); S.ctl.t=0; await reload('cargas'); render();
 }
 
 /* ---------- 1b) integração automática com o Painel de Vencidos (projeto da Tayene) ---------- */
