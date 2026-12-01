@@ -462,6 +462,14 @@ body.ap-aberto{overflow:hidden}
 .ap-vs i.v.and{background:transparent;border:2px solid #9fc3ea;color:#cfe3f8;font-size:11px}
 .ap-lc{font-size:12px;color:#cfe3f8;margin:-2px 0 8px;min-height:15px}.ap-lc b{color:#9BE2A5}
 .cc-n,.and-n{font-weight:700;color:#a0a9b6;white-space:nowrap}.cc-n.on{color:#1f7a45}.and-n.on{color:#b06a1c}
+.pv-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px 28px;margin-top:14px}
+.pv-b{padding-right:4px}.pv-grid .pv-b:nth-child(odd){border-right:1px solid #e3eaf3;padding-right:28px}
+@media(max-width:1000px){.pv-grid{grid-template-columns:1fr}.pv-grid .pv-b:nth-child(odd){border-right:0;padding-right:0}}
+.pv-tb td{padding:6px 8px}.pv-tb tbody tr:nth-child(odd){background:#f7f9fc}
+.pv-bar{display:flex;align-items:center;gap:8px}.pv-bar i{display:block;height:14px;border-radius:3px;min-width:2px;max-width:85%}.pv-bar b{font-size:12.5px}
+.sit-pill.ise{color:#6b7684;border-color:#aab3bf}
+.pv-tb .sit-pill{display:block;text-align:center;min-width:140px;white-space:nowrap}
+.pv-leg{display:flex;flex-wrap:wrap;gap:22px;margin-top:12px;font-size:12px;color:#2f5f93}.pv-leg i{display:inline-block;width:14px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 </style>
 </head>
 <body>
@@ -1758,7 +1766,11 @@ const ROTULOS={id:'rotulos',
       ctx.restore(); return;
     }
     ch.data.datasets.forEach((ds,di)=>{ const meta=ch.getDatasetMeta(di); if(meta.hidden) return;
+      if(ds.semRotulo) return;
       meta.data.forEach((el,i)=>{ const v=+ds.data[i]; if(!v) return; const t=fmt(v,i); ctx.font=F(700,11); ctx.fillStyle=AZ.escuro;
+        if(ds.rotuloDentro&&type==='bar'&&!horiz){ const h=Math.abs(el.base-el.y), cy=(el.y+el.base)/2; ctx.fillStyle=_lum(bgOf(ds,i))<0.6?'#fff':AZ.escuro;
+          if(ds.rotuloDentro==='v'){ ctx.font=F(700,10.5); if(ctx.measureText(t).width+6>h) return; ctx.save(); ctx.translate(el.x,cy); ctx.rotate(-Math.PI/2); ctx.fillText(t,0,0); ctx.restore(); return; }
+          if(h<14) return; ctx.fillText(t,el.x,cy); return; }
         if(type==='line'){ if(opt.vertical){ ctx.save(); ctx.translate(el.x,el.y-8); ctx.rotate(-Math.PI/2); ctx.textAlign='left'; ctx.font=F(700,10.5); ctx.fillText(t,0,0); ctx.restore(); } else ctx.fillText(t,el.x,el.y-12); return; }
         if(horiz){ ctx.textAlign='left'; ctx.fillText(t,Math.max(el.x,el.base)+6,el.y); ctx.textAlign='center'; return; }
         ctx.fillText(t,el.x,el.y-9); }); });
@@ -2233,7 +2245,7 @@ function viewPlr(){
   }
   const J=doExec(S.just);
   const temFixas = !S.soPlr || [...S.plr,...S.consumo].some(r=>r.executivo===e);
-  return `${S.gestao&&!e?plrDashHTML():''}<div class="sec-h"><div><h2>Acompanhamento das Metas PLR</h2><p>${S.soPlr?'Suas metas individuais e, se houver, as metas mensais':'Atualização Cadastral · Pesquisa de Satisfação · Arrecadação · Consumo Estratégico'}</p></div>
+  return `${S.gestao&&!e?'<div id="plrGest"><div class="card"><div class="loading"><div class="spin"></div>Montando as metas do time…</div></div></div>':''}<div class="sec-h"><div><h2>Acompanhamento das Metas PLR</h2><p>${S.soPlr?'Suas metas individuais e, se houver, as metas mensais':'Atualização Cadastral · Pesquisa de Satisfação · Arrecadação · Consumo Estratégico'}</p></div>
     <div class="acts"><select class="sel" onchange="S.plrAno=+this.value;render()">${anos.map(a=>`<option ${a===S.plrAno?'selected':''}>${a}</option>`).join('')}</select></div></div>
   ${S.soPlr?metasIndHTML():''}
   ${S.soPlr?'':`<div id="plrAcum"><div class="card"><div class="loading"><div class="spin"></div>Buscando Atualização Cadastral e Pesquisa…</div></div></div>`}
@@ -2466,6 +2478,8 @@ async function afterPlr(){
   if(e){
     h+= D.cart? blocoCad(cadResumo(D.cart),'Atualização Cadastral · '+esc(first(e))) : (D.erroCart?erro('Atualização Cadastral',D.erroCart):'');
     h+= D.pesq? blocoPesq(pesqResumo(D.pesq,META_PESQUISA_EXEC),'Pesquisa de Satisfação · '+esc(first(e)),`Meta individual de ${META_PESQUISA_EXEC} pesquisas (validadas + não respondidas)`) : (D.erroPesq?erro('Pesquisa de Satisfação',D.erroPesq):'');
+  } else if(S.gestao&&$('plrGest')){
+    await plrGestFill(D);   // visão da gestão no formato dos slides (time mês a mês + por executivo)
   } else {
     if(D.cart) h+=blocoCad(cadResumo(D.cart),'Atualização Cadastral · time'); else if(D.erroCart) h+=erro('Atualização Cadastral',D.erroCart);
     if(D.pesq) h+=blocoPesq(pesqResumo(D.pesq,META_PESQUISA_TIME),'Pesquisa de Satisfação · time',`Meta consolidada do time: ${nf(META_PESQUISA_TIME)} pesquisas · individual ${META_PESQUISA_EXEC}`); else if(D.erroPesq) h+=erro('Pesquisa de Satisfação',D.erroPesq);
@@ -3944,6 +3958,151 @@ function apDesenha(L,X){
 function apToast(e,n,c){ const b=$('apToasts'); if(!b) return; const t=document.createElement('div'); t.className='ap-toast'; t.innerHTML=`${av(e,40)}<div><b>${esc(first(e))}</b> ${c?`concluiu ${c>1?c+' atuações':'mais uma atuação'}! 🎉`:`registrou ${n>1?n+' atuações':'mais uma atuação'} · seguindo! 💪`}</div>`; b.appendChild(t); setTimeout(()=>t.classList.add('sai'),4200); setTimeout(()=>t.remove(),5000); }
 function apConfete(){ const o=$('apOv'); if(!o) return; const cs=['#5FC1F0','#F2B36B','#9BC59D','#ffffff','#7FA7D8','#F28B82'];
   for(let i=0;i<60;i++){ const p=document.createElement('i'); p.className='cf'; p.style.left=Math.random()*100+'vw'; p.style.background=cs[i%cs.length]; p.style.animationDuration=(1.8+Math.random()*1.6)+'s'; p.style.animationDelay=(Math.random()*.4)+'s'; p.style.transform=`rotate(${Math.random()*360}deg)`; o.appendChild(p); setTimeout(()=>p.remove(),4000); } }
+</script>
+<script>
+/* =====================================================================
+   METAS PLR · VISÃO DA GESTÃO no formato dos slides
+   1) Metas do time mês a mês (slide "Do Start da Plataforma até Hoje")
+   2) Por executivo: o que falta, % e média semanal necessária até o prazo (slides 2/3)
+   ===================================================================== */
+S.pv={prazo:'2026-12-18',metaSemCad:15,metaSemPesq:30,isentos:{cadastral:[],pesquisa:[]}}; S.pvTab='cadastral';
+async function loadPlrVisao(){ try{ const {data}=await sb.from('config_listas').select('valor').eq('chave','plr_visao').maybeSingle(); if(data&&data.valor) S.pv={...S.pv,...data.valor,isentos:{cadastral:[],pesquisa:[],...(data.valor.isentos||{})}}; }catch(_){} }
+async function salvarPlrVisao(){ const {error}=await sb.from('config_listas').upsert({chave:'plr_visao',valor:S.pv,atualizado_em:new Date().toISOString(),atualizado_por:S.me.email},{onConflict:'chave'}); if(error) toast(error.message,true); }
+const MES_C=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const mesCurto = k => { const [y,m]=k.split('-'); return MES_C[+m-1][0].toUpperCase()+MES_C[+m-1].slice(1)+'/'+y.slice(2); };
+const ddmm = d => String(d).slice(8,10)+'/'+String(d).slice(5,7);
+function execsAtivos(){ const u=(S.usuarios||[]).filter(u=>u.papel==='executivo'&&u.ativo!==false&&u.executivo).map(u=>u.executivo); return new Set(u.length?u:execList()); }
+function semanasAte(prazo){ const h=new Date(); h.setHours(0,0,0,0); const p=new Date(prazo+'T00:00:00'); return Math.max(1,Math.ceil(((p-h)/864e5+1)/7)); }
+const n1 = v => (Math.round(v*10)/10).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+
+/* ---------- foto diária da Atualização Cadastral ---------- */
+async function plrFotoHoje(cart){
+  if(!S.gestao||!cart||S.fotoFeita===hojeISO()) return; S.fotoFeita=hojeISO();
+  const by={}; cart.forEach(r=>{ const e=r.executivo||'—'; (by[e]=by[e]||[]).push(r); });
+  const linha=(e,rows)=>{ const c=cadResumo(rows); return {data:hojeISO(),indicador:'cadastral',executivo:e,total:c.n,atualizadas:c.at,andamento:c.os+c.ju,pendentes:c.pend}; };
+  const L=[linha('*',cart),...Object.entries(by).map(([e,r])=>linha(e,r))];
+  try{ await sb.from('plr_fotos').upsert(L,{onConflict:'data,indicador,executivo'}); }catch(_){}
+}
+async function plrFotos(){ try{ const {data}=await sb.from('plr_fotos').select('*').eq('indicador','cadastral').eq('executivo','*').order('data'); return data||[]; }catch(_){ return []; } }
+
+/* ---------- 1) time mês a mês ---------- */
+async function plrGestFill(D){
+  const box=$('plrGest'); if(!box) return;
+  await loadPlrVisao(); await plrFotoHoje(D.cart);
+  let os=[]; try{ os=(await extFetch('cadastral',{todos:true}))||[]; }catch(_){}
+  const fotos=await plrFotos(); if(S.tab!=='plr'||!$('plrGest')) return;
+  S.pvD={D,os,fotos};
+  box.innerHTML=plrTimeHTML()+plrExecHTML();
+  plrDrawCharts();
+}
+function plrTimeHTML(){
+  const {D,fotos}=S.pvD, cad=D.cart?cadResumo(D.cart):null, pq=D.pesq?pesqResumo(D.pesq,META_PESQUISA_TIME):null;
+  const ini=fotos[0], ult=fotos.at(-1);
+  // pesquisa: validadas por mês
+  const pm={}; (D.pesq||[]).filter(r=>r.status==='validado').forEach(r=>{ const d=String(r.data_resposta||r.data_envio||'').slice(0,7); if(d) pm[d]=(pm[d]||0)+qtdMat(r); });
+  const pmK=Object.keys(pm).sort().filter(k=>k>='2026-08');
+  // arrecadação e consumo: % dos executivos que atingiram, por mês
+  const ano=String(S.plrAno), cur=nowComp();
+  const mensal=ind=>{ const src=ind==='consumo'?S.consumo:S.plr.filter(r=>r.indicador===ind); const ms=[...new Set(src.map(r=>r.competencia))].filter(c=>c.startsWith(ano)&&c<=cur).sort();
+    return ms.map(c=>{ const ex=[...new Set(src.filter(r=>r.competencia===c).map(r=>r.executivo))].filter(e=>!['Carteira Público','Judicial'].includes(e));
+      const st=ex.map(e=>plrSt(e,c,ind).st).filter(s=>s!=='na'); return {c,n:st.length,ok:st.filter(s=>s==='ok').length,ju:st.filter(s=>s==='ju').length,no:st.filter(s=>s==='no').length,pe:st.filter(s=>s==='pe').length}; }); };
+  const arr=mensal('arrecadacao'), con=mensal('consumo');
+  S.pvCh={fotos,pm,pmK,arr,con};
+  const bloco=(t,canvas,barTxt,p,cls,ks)=>`<div class="pv-b"><div class="ed-lbl" style="margin-top:0">${t}</div><div style="height:220px"><canvas id="${canvas}"></canvas></div>
+    <div class="bb-l" style="margin-top:12px">${barTxt}</div><div class="pbar" style="height:12px"><i class="${cls||''}" style="width:${Math.max(1,Math.min(100,Math.round(p*100)))}%"></i></div>
+    <div class="kgrid" style="grid-template-columns:repeat(3,1fr);margin-top:12px">${ks.map(([v,l,c])=>`<div class="kx ${c||''}"><b>${v}</b><span>${l}</span></div>`).join('')}</div></div>`;
+  const ultA=arr.at(-1), ultC=con.at(-1), pctM=x=>x&&x.n?(x.ok+x.ju)/x.n:0;
+  return `<div class="card plr-dash" style="margin-bottom:18px">
+    <div class="eyebrow">EVOLUÇÃO DAS METAS · GRANDES CLIENTES</div>
+    <h2 class="dash-t">Metas PLR do time · mês a mês</h2>
+    <p class="sub">Atualização cadastral, pesquisa de satisfação, arrecadação e consumo estratégico desde o start, com o que ainda falta.</p>
+    <div class="pv-grid">
+      ${cad?bloco('Atualização cadastral','chPvCad',`${pct(cad.p,1)} da carteira atualizada (${int(cad.at)} de ${int(cad.n)})`,cad.p,'',[
+        [pct(cad.p,1),`atualizadas hoje (${ddmm(hojeISO())})`,''],[(ini?'+'+int(cad.at-ini.atualizadas):'—'),`atualizadas desde o start${ini?' ('+ddmm(ini.data)+')':''}`,'ok'],[int(cad.pend),`pendentes (+${int(cad.os)} aguard. OS, +${int(cad.ju)} justif.)`,'warn']]):'<div class="pv-b"><div class="ed-lbl">Atualização cadastral</div><div class="msg info">Sem leitura da plataforma de Atualização Cadastral.</div></div>'}
+      ${pq?bloco('Pesquisa de satisfação','chPvPesq',`${pct(pq.pctM,1)} da meta consolidada (${int(pq.total)} de ${int(pq.meta)})`,pq.pctM,'',[
+        [int(pq.meta),'meta consolidada',''],[int(pq.total),'pesquisas validadas','ok'],[int(pq.falta),'faltam para a meta','warn']]):'<div class="pv-b"><div class="ed-lbl">Pesquisa de satisfação</div><div class="msg info">Sem leitura da plataforma de Pesquisa.</div></div>'}
+      ${bloco('Arrecadação · executivos que atingiram a meta','chPvArr',ultA?`${mesCurto(ultA.c)}: ${pct(pctM(ultA),0)} dos executivos atingiram ou justificaram (${ultA.ok+ultA.ju} de ${ultA.n})`:'Sem dados',pctM(ultA),'',[
+        [ultA?`${ultA.ok}/${ultA.n}`:'—',`atingiram em ${ultA?mesCurto(ultA.c):'—'}`,'ok'],[int(arr.reduce((s,x)=>s+x.ju,0)),'justificadas no ano',''],[int(arr.reduce((s,x)=>s+x.no,0)),'sem justificativa no ano','bad']])}
+      ${bloco('Consumo estratégico · executivos que atingiram a meta','chPvCon',ultC?`${mesCurto(ultC.c)}: ${pct(pctM(ultC),0)} dos executivos atingiram ou justificaram (${ultC.ok+ultC.ju} de ${ultC.n})`:'Sem dados',pctM(ultC),'',[
+        [ultC?`${ultC.ok}/${ultC.n}`:'—',`atingiram em ${ultC?mesCurto(ultC.c):'—'}`,'ok'],[int(con.reduce((s,x)=>s+x.ju,0)),'justificadas no ano',''],[int(con.reduce((s,x)=>s+x.no,0)),'sem justificativa no ano','bad']])}
+    </div>
+    <p class="mat" style="margin-top:10px">Cadastro: fotos da base (até ${ult?ddmm(ult.data):'—'}; a Carteira Viva guarda uma foto por dia quando a gestão abre Metas PLR). Pesquisa: validadas pela data de resposta, matrículas agrupadas incluídas. Arrecadação e consumo: justificativa aprovada conta como atingida.</p>
+  </div>`;
+}
+function plrDrawCharts(){
+  if(typeof Chart==='undefined'||!S.pvCh) return; const C=S.pvCh; (S.pvCharts||[]).forEach(c=>c.destroy()); S.pvCharts=[];
+  const base={maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}}},scales:{x:{grid:{display:false},ticks:{font:{size:11}}},y:{beginAtZero:true,grid:{color:'#eef2f7'},ticks:{font:{size:11}}}}};
+  const mk=(id,cfg)=>{ const el=$(id); if(el) S.pvCharts.push(new Chart(el,cfg)); };
+  const F=C.fotos.slice(-14);
+  mk('chPvCad',{type:'bar',data:{labels:F.map(f=>ddmm(f.data)),datasets:[
+    {label:'Atualizadas',data:F.map(f=>f.atualizadas),backgroundColor:'#5E8FCB',stack:'s',rotuloDentro:'v'},
+    {label:'Em andamento (OS / justificativa)',data:F.map(f=>f.andamento),backgroundColor:'#D6DFEA',stack:'s',semRotulo:true},
+    {label:'Pendentes',data:F.map(f=>f.pendentes),backgroundColor:'#F7C99A',stack:'s'}]},
+    options:{...base,plugins:{...base.plugins,rotulos:{}},scales:{...base.scales,x:{...base.scales.x,stacked:true},y:{...base.scales.y,stacked:true}}}});
+  mk('chPvPesq',{type:'bar',data:{labels:C.pmK.map(k=>mesCurto(k)+(k===nowComp()?'*':'')),datasets:[{label:'Pesquisas validadas no mês',data:C.pmK.map(k=>C.pm[k]),backgroundColor:'#A9C8EC',borderRadius:4,maxBarThickness:70}]},options:{...base,plugins:{...base.plugins,rotulos:{}}}});
+  const mens=(id,L)=>mk(id,{type:'bar',data:{labels:L.map(x=>mesCurto(x.c)),datasets:[
+    {label:'Atingiram',data:L.map(x=>x.ok),backgroundColor:'#5E8FCB',stack:'s',rotuloDentro:1},{label:'Justificadas',data:L.map(x=>x.ju),backgroundColor:'#B9D0EC',stack:'s',rotuloDentro:1},
+    {label:'Em análise',data:L.map(x=>x.pe),backgroundColor:'#F7C99A',stack:'s',rotuloDentro:1},{label:'Sem justificativa',data:L.map(x=>x.no),backgroundColor:'#EEB0B6',stack:'s',rotuloDentro:1}]},
+    options:{...base,plugins:{...base.plugins,rotulos:{}},scales:{...base.scales,x:{...base.scales.x,stacked:true},y:{...base.scales.y,stacked:true,grace:'8%',title:{display:true,text:'executivos',font:{size:11}}}}}});
+  mens('chPvArr',C.arr); mens('chPvCon',C.con);
+}
+
+/* ---------- 2) por executivo ---------- */
+function plrExecHTML(){
+  const {D,os}=S.pvD, T=S.pvTab, sem=semanasAte(S.pv.prazo), ativos=execsAtivos(), hoje=new Date();
+  const ini4=new Date(hoje); ini4.setDate(ini4.getDate()-28); const iniIso=ini4.toISOString().slice(0,10), fimIso=new Date(hoje.getTime()-864e5).toISOString().slice(0,10);
+  const ini4L=ddmm(iniIso), fim4L=ddmm(fimIso);
+  const tabs=[['cadastral','Atualização Cadastral'],['pesquisa','Pesquisa de Satisfação'],['arrecadacao','Arrecadação'],['consumo','Consumo Estratégico']];
+  const head=`<div class="card plr-dash"><div class="eyebrow">PLANO DE CONCLUSÃO · SITUAÇÃO HOJE</div>
+    <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end"><div><h2 class="dash-t">${{cadastral:'Pendentes por Executivo',pesquisa:'Pesquisas Faltantes por Executivo',arrecadacao:'Arrecadação por Executivo',consumo:'Consumo Estratégico por Executivo'}[T]}</h2>
+      <p class="sub" style="margin:0">${T==='cadastral'?`Carteira atual de cada executivo: o que falta e a média semanal para concluir em ${sem} semana${sem>1?'s':''} (até ${fdate(S.pv.prazo)})`:T==='pesquisa'?`Meta de ${META_PESQUISA_EXEC} pesquisas validadas por executivo: quanto falta e a média semanal para concluir em ${sem} semana${sem>1?'s':''} (até ${fdate(S.pv.prazo)})`:`Metas mensais de ${S.plrAno}: meses atingidos, justificados e o que ainda precisa de justificativa`}</p></div>
+      ${T==='cadastral'||T==='pesquisa'?`<label class="mat" style="display:flex;gap:6px;align-items:center">Concluir até <input type="date" value="${S.pv.prazo}" onchange="S.pv.prazo=this.value;salvarPlrVisao();plrReExec()" style="padding:5px 8px;border:1px solid var(--line);border-radius:8px"></label>`:''}</div>
+    <div class="subtabs" style="margin:14px 0 8px">${tabs.map(([k,l])=>`<button class="${T===k?'on':''}" onclick="S.pvTab='${k}';plrReExec()">${l}</button>`).join('')}</div>`;
+  const pill=(t,k,onc)=>`<span class="sit-pill ${k}" ${onc?`style="cursor:pointer" title="Clique para isentar / tirar a isenção" onclick="${onc}"`:''}>${t}</span>`;
+  const leg=(a,b)=>`<div class="pv-leg"><span><i style="background:#A9C8EC"></i>No ritmo ou concluída</span><span><i style="background:#F7C99A"></i>Precisa acelerar (até ${a}/sem)</span><span><i style="background:#EEB0B6"></i>Precisa mais que a meta de ${a}/sem</span>${b?'<span><i style="background:#cdd3dc"></i>Isenta</span>':''}</div>`;
+  if(T==='cadastral'||T==='pesquisa'){
+    const meta=T==='cadastral'?S.pv.metaSemCad:S.pv.metaSemPesq, ise=new Set(S.pv.isentos[T]||[]);
+    let R=[];
+    if(T==='cadastral'){ if(!D.cart) return head+'<div class="msg info">Sem leitura da plataforma de Atualização Cadastral.</div></div>';
+      const by={}; D.cart.forEach(r=>{ if(r.executivo) (by[r.executivo]=by[r.executivo]||[]).push(r); });
+      const rit={}; os.filter(o=>o.tipo==='OS'&&String(o.data).slice(0,10)>=iniIso&&String(o.data).slice(0,10)<=fimIso).forEach(o=>rit[o.executivo]=(rit[o.executivo]||0)+1);
+      R=Object.entries(by).filter(([e])=>ativos.has(e)).map(([e,rows])=>{ const c=cadResumo(rows); return {e,falta:c.pend,pct:c.p,extra:`${int(c.at)} de ${int(c.n)}`,ritmo:(rit[e]||0)/4}; });
+    } else { if(!D.pesq) return head+'<div class="msg info">Sem leitura da plataforma de Pesquisa.</div></div>';
+      const by={}; D.pesq.forEach(r=>{ if(r.analista) (by[r.analista]=by[r.analista]||[]).push(r); });
+      R=[...new Set([...Object.keys(by)])].filter(e=>ativos.has(e)).map(e=>{ const rows=by[e]||[], q=pesqResumo(rows,META_PESQUISA_EXEC);
+        const rit=rows.filter(r=>r.status==='validado'&&String(r.data_resposta||'').slice(0,10)>=iniIso&&String(r.data_resposta||'').slice(0,10)<=fimIso).reduce((s,r)=>s+qtdMat(r),0)/4;
+        return {e,falta:q.falta,pct:q.pctM,val:q.total,ritmo:rit}; }); }
+    R.forEach(x=>{ x.nec=x.falta/sem; x.ise=ise.has(x.e);
+      x.st= x.ise?{t:T==='cadastral'?'Isenta (nova na carteira)':'Isenta',k:'ise'}: !x.falta?{t:'Concluída',k:'ok'}: x.nec<=x.ritmo+1e-9?{t:'No ritmo',k:'ok'}: {t:`Acelerar +${n1(x.nec-x.ritmo)}/sem`,k:x.nec>meta?'bad':'warn'}; });
+    R.sort((a,b)=>(a.ise-b.ise)||b.falta-a.falta);
+    const mx=Math.max(1,...R.map(x=>x.falta)), cor=x=>x.st.k==='ise'?'#cdd3dc':x.st.k==='bad'?'#EEB0B6':x.st.k==='warn'?'#F7C99A':'#A9C8EC';
+    return head+`<div class="scroll"><table class="ex-tb pv-tb"><thead><tr><th>Executivo</th><th style="min-width:240px">${T==='cadastral'?'Pendentes hoje':`Faltam (para a meta de ${META_PESQUISA_EXEC})`}</th>${T==='pesquisa'?'<th class="r">Validadas</th>':''}<th class="r">% ${T==='cadastral'?'conclusão':'atingido'}</th><th class="r">Média semanal necessária (${sem} sem.)</th><th class="r">Ritmo atual</th><th>Situação</th></tr></thead><tbody>
+      ${R.map(x=>`<tr><td><button class="link pessoa" onclick="setVer('${esc(x.e)}')">${av(x.e,24)}<span>${esc(x.e)}</span></button></td>
+        <td><div class="pv-bar"><i style="width:${Math.max(x.falta?2:0.6,Math.round(x.falta/mx*100))}%;background:${cor(x)}"></i><b>${int(x.falta)}</b></div></td>
+        ${T==='pesquisa'?`<td class="r">${int(x.val)}</td>`:''}<td class="r">${x.pct!=null?pct(x.pct,0):'—'}</td><td class="r"><b>${n1(x.nec)}</b></td><td class="r mat">${n1(x.ritmo)}/sem</td>
+        <td>${pill(x.st.t,x.st.k,`plrIsentar('${T}','${esc(x.e)}')`)}</td></tr>`).join('')}</tbody></table></div>
+      ${leg(meta,ise.size)}
+      <p class="mat" style="margin-top:6px">${T==='cadastral'?'% conclusão = atualizadas ÷ carteira hoje. Pendentes = pendentes de tratamento (OS e justificativas em andamento não entram).':'Validadas = com nota + não respondidas validadas (matrículas agrupadas incluídas).'} Média = falta ÷ ${sem} semanas. Ritmo atual = ${T==='cadastral'?'OSs abertas':'pesquisas validadas'} por semana de ${ini4L} a ${fim4L}. "Acelerar +N" = quanto precisa a mais por semana. Clique na situação para isentar alguém. Só executivos ativos.</p></div>`;
+  }
+  // arrecadação / consumo
+  const ind=T, ano=String(S.plrAno), cur=nowComp(), src=ind==='consumo'?S.consumo:S.plr.filter(r=>r.indicador===ind);
+  const ms=[...new Set(src.map(r=>r.competencia))].filter(c=>c.startsWith(ano)&&c<=cur).sort();
+  const R=[...new Set(src.map(r=>r.executivo))].filter(e=>ativos.has(e)).map(e=>{ const st=ms.map(c=>({c,s:plrSt(e,c,ind)})).filter(x=>x.s.st!=='na');
+    const ok=st.filter(x=>x.s.st==='ok').length, ju=st.filter(x=>x.s.st==='ju').length, no=st.filter(x=>x.s.st==='no'), pe=st.filter(x=>x.s.st==='pe').length, u=st.at(-1);
+    return {e,n:st.length,ok,ju,no:no.length,noM:no.map(x=>mesCurto(x.c)),pe,p:st.length?(ok+ju)/st.length:0,u}; }).sort((a,b)=>b.no-a.no||a.p-b.p);
+  const mx=Math.max(1,...R.map(x=>x.n));
+  return head+`<div class="scroll"><table class="ex-tb pv-tb"><thead><tr><th>Executivo</th><th style="min-width:240px">Meses atingidos em ${ano}</th><th class="r">Atingidos</th><th class="r">Justificados</th><th class="r">% no ano</th><th>Último mês</th><th>Situação</th></tr></thead><tbody>
+    ${R.map(x=>`<tr><td><button class="link pessoa" onclick="setVer('${esc(x.e)}')">${av(x.e,24)}<span>${esc(x.e)}</span></button></td>
+      <td><div class="pv-bar"><i style="width:${Math.round((x.ok+x.ju)/mx*100)}%;background:${x.no?'#EEB0B6':x.pe?'#F7C99A':'#A9C8EC'}"></i><b>${x.ok+x.ju}/${x.n}</b></div></td>
+      <td class="r">${x.ok}</td><td class="r">${x.ju}</td><td class="r">${pct(x.p,0)}</td>
+      <td>${x.u?`${mesCurto(x.u.c)} · ${x.u.s.st==='ok'?'<span style="color:#2c6fb0;font-weight:700">atingiu</span>':x.u.s.st==='ju'?'justificado':x.u.s.st==='pe'?'em análise':'<span style="color:#b8484f;font-weight:700">não atingiu</span>'}`:'—'}</td>
+      <td>${x.no?`<span class="sit-pill bad" title="Sem justificativa: ${x.noM.join(', ')}">Justificar ${x.no} ${x.no>1?'meses':'mês'}</span>`:x.pe?pill(`${x.pe} em análise`,'warn'):pill(x.ju?'Em dia (com justificativa)':'100% atingido','ok')}</td></tr>`).join('')}</tbody></table></div>
+    <div class="pv-leg"><span><i style="background:#A9C8EC"></i>Em dia</span><span><i style="background:#F7C99A"></i>Justificativa em análise</span><span><i style="background:#EEB0B6"></i>Mês sem justificativa</span></div></div>`;
+}
+function plrReExec(){ const b=$('plrGest'); if(!b||!S.pvD) return; const y=scrollY; b.innerHTML=plrTimeHTML()+plrExecHTML(); plrDrawCharts(); scrollTo(0,y); }
+async function plrIsentar(ind,e){ if(!S.gestao) return; const L=new Set(S.pv.isentos[ind]||[]); const tem=L.has(e);
+  if(!confirm(tem?`Tirar a isenção de ${e}?`:`Isentar ${e} desta meta (ex.: nova na carteira)? A pessoa sai do cálculo de quem precisa acelerar.`)) return;
+  tem?L.delete(e):L.add(e); S.pv.isentos[ind]=[...L]; await salvarPlrVisao(); plrReExec(); }
 </script>
 <script>
 /* =====================================================================
