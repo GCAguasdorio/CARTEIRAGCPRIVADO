@@ -3692,8 +3692,8 @@ async function loadExterno(desde){ try{ return await fetchAll(()=>{ let q=sb.fro
 function externoCardHTML(){
   const ult=o=>{ const c=S.cargas.find(c=>c.tipo==='externo'&&c.detalhe?.origem===o); return c?`${fdt(c.enviado_em)} · ${int(c.linhas)} linhas`:'ainda não enviada'; };
   return `<div class="card"><h3>Atividades externas · SCAE e Painel de Vencidos</h3><p>OSs abertas no SCAE (2× por dia), acionamentos e produtividade do Painel de Vencidos. Entram no <b>Controle de atuação</b> e no modo <b>Apresentar</b>. Pode subir o mesmo arquivo de novo: o que já entrou (mesmo nº de OS / identificador) não duplica.</p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${S.cargas.some(c=>c.tipo==='painel_vencidos')?`<button class="btn sm" onclick="pvSync(false,false)">↻ Sincronizar Painel de Vencidos</button><button class="btn sm sec" onclick="pvConectar()">Reconectar</button>`:`<button class="btn sm" onclick="pvConectar()">🔗 Conectar ao Painel de Vencidos (automático)</button>`}</div>
-    ${(()=>{ const c=S.cargas.find(c=>c.tipo==='painel_vencidos'); const se=c?Object.entries(c.detalhe?.sem_executivo||{}):[]; return c?`<p class="mat" style="margin:0 0 10px">Painel de Vencidos: última sincronização ${fdt(c.enviado_em)} · ${int(c.linhas)} registros${se.length?`<br><span style="color:#b8484f">Nomes não reconhecidos: ${se.slice(0,8).map(([k,n])=>esc(k)+' ('+n+')').join(', ')}</span>`:''}</p>`:''; })()}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${S.cargas.some(c=>c.tipo==='painel_vencidos')?`<button class="btn sm" onclick="pvSync(false,false)">↻ Sincronizar Painel de Vencidos</button><button class="btn sm sec" onclick="pvSync(false,true)" title="Busca de novo todo o histórico (o que já entrou não duplica)">Buscar histórico completo</button><button class="btn sm sec" onclick="pvConectar()">Reconectar</button>`:`<button class="btn sm" onclick="pvConectar()">🔗 Conectar ao Painel de Vencidos (automático)</button>`}</div>
+    ${(()=>{ const c=S.cargas.find(c=>c.tipo==='painel_vencidos'); const se=c?Object.entries(c.detalhe?.sem_executivo||{}):[]; return c?`<p class="mat" style="margin:0 0 10px">Painel de Vencidos: última sincronização ${fdt(c.enviado_em)} · ${int(c.linhas)} registros${c.detalhe?.por_origem?' ('+Object.entries(c.detalhe.por_origem).map(([k,n])=>int(n)+' '+k.replace('Painel de Vencidos · ','').toLowerCase()).join(', ')+')':''}${se.length?`<br><span style="color:#b8484f">Nomes não reconhecidos: ${se.slice(0,8).map(([k,n])=>esc(k)+' ('+n+')').join(', ')}</span>`:''}</p>`:''; })()}
     ${dropBox('upExt','📎 Ou anexar planilha (.xlsx / .csv)','.xlsx,.xls,.csv','upExterno')}
     <p class="mat" style="margin-top:8px">${ORIG_EXT.map(o=>`${esc(o)}: ${ult(o)}`).join('<br>')}</p></div>`;
 }
@@ -3789,23 +3789,31 @@ async function pvSalvar(){
   const c={url:$('pv_u').value.trim().replace(/\/$/,''),key:$('pv_k').value.trim(),token:$('pv_t').value.trim()};
   if(!/^https:\/\/[\w-]+\.supabase\.co$/.test(c.url)||!c.key||!c.token) return $('pv_msg').innerHTML='<div class="msg err">Preencha o endereço, a chave pública e o token.</div>';
   $('pv_msg').innerHTML='<div class="msg info">Testando a conexão…</div>';
-  try{ await pvBuscar(c,new Date(Date.now()-864e5).toISOString().slice(0,10)); }catch(e){ return $('pv_msg').innerHTML=`<div class="msg err">Não conectou: ${esc(e.message)}</div>`; }
+  try{ await pvBuscar(c,new Date(Date.now()-864e5).toISOString().slice(0,10),true); }catch(e){ return $('pv_msg').innerHTML=`<div class="msg err">Não conectou: ${esc(e.message)}</div>`; }
   const {error}=await sb.from('config_integracoes').upsert({chave:'painel_vencidos',valor:JSON.stringify(c),atualizado_em:new Date().toISOString()}); if(error) return $('pv_msg').innerHTML=`<div class="msg err">${esc(error.message)}</div>`;
   closeModal(); toast('Conectado ao Painel de Vencidos · buscando o histórico…'); await pvSync(false,true); }
-async function pvBuscar(c,desde){
-  const r=await fetch(`${c.url}/rest/v1/rpc/cv_atividades`,{method:'POST',headers:{apikey:c.key,Authorization:'Bearer '+c.key,'Content-Type':'application/json'},body:JSON.stringify({p_token:c.token,p_desde:desde})});
-  const j=await r.json().catch(()=>null); if(!r.ok) throw new Error(j?.message||('erro '+r.status)); return j||[]; }
+/* o Supabase devolve no máximo 1.000 linhas por chamada: busca em lotes até acabar */
+async function pvBuscar(c,desde,umLote){
+  const out=[], lote=1000;
+  for(let o=0;o<500000;o+=lote){
+    const r=await fetch(`${c.url}/rest/v1/rpc/cv_atividades?order=data.asc,identificador.asc&limit=${lote}&offset=${o}`,{method:'POST',headers:{apikey:c.key,Authorization:'Bearer '+c.key,'Content-Type':'application/json'},body:JSON.stringify({p_token:c.token,p_desde:desde})});
+    const j=await r.json().catch(()=>null); if(!r.ok) throw new Error(j?.message||('erro '+r.status));
+    out.push(...(j||[])); if(umLote||!j||j.length<lote) break;
+    if(!umLote) toast(`Painel de Vencidos: ${int(out.length)} registros lidos…`);
+  }
+  return out; }
 async function pvSync(silencio,tudo){
   if(!S.gestao) return; const c=await pvCfg(); if(!c) return silencio?null:toast('Painel de Vencidos ainda não conectado.',true);
   const ult=S.cargas.find(x=>x.tipo==='painel_vencidos'); if(silencio&&ult&&Date.now()-new Date(ult.enviado_em)<2*36e5) return;
-  const desde=tudo||!ult?'2026-01-01':new Date(Date.now()-7*864e5).toISOString().slice(0,10);
+  const completo=tudo||!ult||!(ult.detalhe&&ult.detalhe.v>=2); if(completo) silencio=false;
+  const desde=completo?'2025-01-01':new Date(Date.now()-7*864e5).toISOString().slice(0,10);
   try{
     const rows=await pvBuscar(c,desde), semEx={}; const out=[];
     for(const x of rows){ const ex=casaExec(x.executivo); if(!ex){ semEx[x.executivo]=(semEx[x.executivo]||0)+1; continue; }
       out.push({origem:x.origem,data:x.data,executivo:ex,matricula:x.matricula||null,quantidade:1,identificador:x.identificador,detalhe:x.detalhe||null}); }
-    for(let i=0;i<out.length;i+=500){ const {error}=await sb.from('controle_externo').upsert(out.slice(i,i+500),{onConflict:'origem,identificador',ignoreDuplicates:true}); if(error) throw error; }
-    await sb.from('cargas').insert({tipo:'painel_vencidos',competencia:nowComp(),arquivo:'Painel de Vencidos (automático)',linhas:out.length,detalhe:{desde,sem_executivo:semEx}});
-    S.ctl.t=0; await reload('cargas'); if(!silencio){ const se=Object.keys(semEx); toast(`Painel de Vencidos: ${int(out.length)} registros conferidos desde ${fdate(desde)}${se.length?` · ${se.length} nome(s) não reconhecido(s)`:''}`); render(); }
+    for(let i=0;i<out.length;i+=500){ const {error}=await sb.from('controle_externo').upsert(out.slice(i,i+500),{onConflict:'origem,identificador',ignoreDuplicates:true}); if(error) throw error; if(!silencio&&out.length>2000&&i%5000===0) toast(`Gravando… ${int(i)} de ${int(out.length)}`); }
+    await sb.from('cargas').insert({tipo:'painel_vencidos',competencia:nowComp(),arquivo:'Painel de Vencidos (automático)',linhas:out.length,detalhe:{v:2,desde,sem_executivo:semEx,por_origem:out.reduce((m,x)=>(m[x.origem]=(m[x.origem]||0)+1,m),{})}});
+    S.ctl.t=0; await reload('cargas'); if(!silencio){ const se=Object.keys(semEx); const po=out.reduce((m,x)=>(m[x.origem.replace('Painel de Vencidos · ','')]=(m[x.origem.replace('Painel de Vencidos · ','')]||0)+1,m),{}); toast(`Painel de Vencidos: ${Object.entries(po).map(([k,n])=>int(n)+' '+k.toLowerCase()).join(' · ')||'0 registros'} desde ${fdate(desde)}${se.length?` · ${se.length} nome(s) não reconhecido(s)`:''}`); render(); }
   }catch(e){ if(!silencio) toast('Painel de Vencidos: '+(e.message||e),true); }
 }
 
@@ -3816,7 +3824,7 @@ function ctlDashHTML(){
   let L=S.ctl.dados||[]; const f=execFoco(); if(f) L=L.filter(a=>a.por===f||a.dono===f);
   if(!L.length) return '';
   const hoje=new Date(), mk=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}`, cur=mk(hoje), pd=new Date(hoje.getFullYear(),hoje.getMonth()-1,1), prev=mk(pd);
-  const meses=[]; for(let i=5;i>=0;i--){ const d=new Date(hoje.getFullYear(),hoje.getMonth()-i,1); meses.push(mk(d)); }
+  const meses=[]; for(let i=11;i>=0;i--){ const d=new Date(hoje.getFullYear(),hoje.getMonth()-i,1); meses.push(mk(d)); }
   const porMes={}, grupos=new Set(); L.forEach(a=>{ const k=mk(a.em), g=GRUPO_CTL(a.tipo); grupos.add(g); ((porMes[k]=porMes[k]||{})[g]=(porMes[k][g]||0)+qtd(a)); });
   const totM=k=>Object.values(porMes[k]||{}).reduce((s,x)=>s+x,0), aCur=totM(cur), aPrev=totM(prev);
   const ini=new Date(hoje.getFullYear(),hoje.getMonth(),1), fim=new Date(hoje.getFullYear(),hoje.getMonth()+1,0);
