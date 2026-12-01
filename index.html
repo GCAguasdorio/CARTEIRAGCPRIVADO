@@ -708,6 +708,7 @@ async function start(){
   render();
   if(S.trocarSenha) openTrocaSenha(true);
   if(S.gestao && typeof syncPainelTime==='function') setTimeout(()=>syncPainelTime(true),1500);
+  if(S.gestao && typeof pvSync==='function') setTimeout(()=>pvSync(true,false),3000);
 }
 async function loadAll(){
   if(S.soPlr){ // acesso só às Metas PLR: carrega apenas o necessário
@@ -3691,26 +3692,31 @@ async function loadExterno(desde){ try{ return await fetchAll(()=>{ let q=sb.fro
 function externoCardHTML(){
   const ult=o=>{ const c=S.cargas.find(c=>c.tipo==='externo'&&c.detalhe?.origem===o); return c?`${fdt(c.enviado_em)} · ${int(c.linhas)} linhas`:'ainda não enviada'; };
   return `<div class="card"><h3>Atividades externas · SCAE e Painel de Vencidos</h3><p>OSs abertas no SCAE (2× por dia), acionamentos e produtividade do Painel de Vencidos. Entram no <b>Controle de atuação</b> e no modo <b>Apresentar</b>. Pode subir o mesmo arquivo de novo: o que já entrou (mesmo nº de OS / identificador) não duplica.</p>
-    ${dropBox('upExt','📎 Anexar planilha (.xlsx / .csv)','.xlsx,.xls,.csv','upExterno')}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">${S.cargas.some(c=>c.tipo==='painel_vencidos')?`<button class="btn sm" onclick="pvSync(false,false)">↻ Sincronizar Painel de Vencidos</button><button class="btn sm sec" onclick="pvConectar()">Reconectar</button>`:`<button class="btn sm" onclick="pvConectar()">🔗 Conectar ao Painel de Vencidos (automático)</button>`}</div>
+    ${(()=>{ const c=S.cargas.find(c=>c.tipo==='painel_vencidos'); const se=c?Object.entries(c.detalhe?.sem_executivo||{}):[]; return c?`<p class="mat" style="margin:0 0 10px">Painel de Vencidos: última sincronização ${fdt(c.enviado_em)} · ${int(c.linhas)} registros${se.length?`<br><span style="color:#b8484f">Nomes não reconhecidos: ${se.slice(0,8).map(([k,n])=>esc(k)+' ('+n+')').join(', ')}</span>`:''}</p>`:''; })()}
+    ${dropBox('upExt','📎 Ou anexar planilha (.xlsx / .csv)','.xlsx,.xls,.csv','upExterno')}
     <p class="mat" style="margin-top:8px">${ORIG_EXT.map(o=>`${esc(o)}: ${ult(o)}`).join('<br>')}</p></div>`;
 }
-const ALI_EXT={data:['data','dataabertura','dtabertura','datahora','dataacionamento','datadaacao','dataregistro','dt','dia','criadoem'],
-  executivo:['executivo','analista','usuario','usuário','responsavel','atendente','operador','nomeexecutivo','login','colaborador'],
+const ALI_EXT={data:['datapedido','data','dataabertura','dtabertura','datahora','dataacionamento','datadaacao','dataregistro','dt','dia','criadoem'],
+  executivo:['executivo','nomereduzido','analista','usuario','usuário','responsavel','atendente','operador','nomeexecutivo','login','colaborador'],
   matricula:['matricula','numligacao','ligacao','matrícula','nligacao','instalacao'],quantidade:['quantidade','qtd','qtde','total','acionamentos','produtividade','quant'],
-  identificador:['numos','nos','os','numeroos','ordemdeservico','protocolo','id','identificador','codigo'],detalhe:['servico','serviço','tiposervico','tipo','descricao','assunto','resultado','motivo','observacao']};
+  identificador:['ndasolicitacao','numerosolicitacao','solicitacao','numerodasolicitacao','numos','nos','os','numeroos','ordemdeservico','protocolo','id','identificador','codigo'],
+  mes:['mes','mês'],dia:['dia'],detalhe:['servico','serviço','tiposervico','tipo','descricao','assunto','resultado','motivo','observacao']};
 async function upExterno(file){
   if(!file) return;
   try{
     const wb=await readBook(file); let best=null;
     for(const sn of wb.SheetNames){ const a=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:null,blankrows:false}); if(!a.length) continue;
       let hi=0,sc=-1; for(let i=0;i<Math.min(15,a.length);i++){ const h=(a[i]||[]).map(norm); const s=Object.values(ALI_EXT).filter(al=>h.some(c=>al.includes(c))).length; if(s>sc){ sc=s; hi=i; } }
+      if(/visitas|matr[ií]culas acionadas|resumo/i.test(sn)&&best) continue;
       if(!best||sc>best.sc||(sc===best.sc&&a.length>best.rows.length)) best={sn,sc,head:(a[hi]||[]).map(c=>c==null?'':String(c).trim()),rows:a.slice(hi+1).filter(r=>r.some(v=>v!=null&&v!==''))}; }
     if(!best||!best.rows.length) throw new Error('Não encontrei linhas na planilha.');
     S.extUp={...best,arquivo:file.name}; const H=best.head.map(norm);
     const pick=k=>{ const al=ALI_EXT[k]; let i=H.findIndex(h=>al.includes(h)); if(i<0) i=H.findIndex(h=>al.some(a=>a.length>3&&h.includes(a))); return i; };
-    const map=Object.fromEntries(Object.keys(ALI_EXT).map(k=>[k,pick(k)]));
+    const map=Object.fromEntries(Object.keys(ALI_EXT).map(k=>[k,pick(k)])); if(map.data>=0&&(map.data===map.mes||map.data===map.dia)) map.data=-1;
+    if(map.data<0&&map.mes>=0&&map.dia>=0) map.data=-2;
     const nm=norm(file.name), orig=/scae|\bos\b|ordem/.test(nm)?ORIG_EXT[0]:/produt/.test(nm)?ORIG_EXT[2]:/acion|venc/.test(nm)?ORIG_EXT[1]:ORIG_EXT[0];
-    const sel=(k,obrig)=>`<select id="xm_${k}"><option value="-1">${obrig?'— escolha —':'— não tem —'}</option>${best.head.map((h,i)=>`<option value="${i}" ${map[k]===i?'selected':''}>${esc(h||'(coluna '+(i+1)+')')}</option>`).join('')}</select>`;
+    const sel=(k,obrig)=>`<select id="xm_${k}"><option value="-1">${obrig?'— escolha —':'— não tem —'}</option>${k==='data'&&map.mes>=0&&map.dia>=0?`<option value="-2" ${map.data===-2?'selected':''}>Colunas Mês + Dia (${esc(best.head[map.mes])} / ${esc(best.head[map.dia])})</option>`:''}${best.head.map((h,i)=>`<option value="${i}" ${map[k]===i?'selected':''}>${esc(h||'(coluna '+(i+1)+')')}</option>`).join('')}</select>`;
     modal(`<div class="modal"><div class="mh"><div><h3>Atividades externas · ${esc(file.name)}</h3><p>Aba ${esc(best.sn)} · ${int(best.rows.length)} linhas · confira as colunas</p></div><button class="x" onclick="closeModal()">×</button></div>
     <div class="mb"><div class="fgrid">
       <div class="fld full"><label>O que é esta planilha?</label><select id="xm_o">${ORIG_EXT.map(o=>`<option ${o===orig?'selected':''}>${o}</option>`).join('')}</select></div>
@@ -3741,11 +3747,13 @@ function casaExec(raw){
   h=ex.filter(e=>tk.length&&norm(e.split(' ')[0])===tk[0]); return h.length===1?h[0]:null; }
 function extLinhas(){
   const U=S.extUp, ix=k=>+$('xm_'+k).value, o=$('xm_o').value, im=ix('matricula'), iq=ix('quantidade'), ii=ix('identificador'), idt=ix('detalhe'), id=ix('data'), ie=ix('executivo');
-  if(id<0||ie<0) return {erro:'Escolha as colunas de Data e Executivo.'};
+  if((id<0&&id!==-2)||ie<0) return {erro:'Escolha as colunas de Data e Executivo.'};
+  const H=U.head.map(norm), iMes=H.findIndex(h=>['mes','mês'].includes(h)), iDia=H.findIndex(h=>h==='dia'), ano=new Date().getFullYear();
+  const dMD=r=>{ const mv=r[iMes], dv=parseInt(r[iDia],10); const m=typeof mv==='number'?mv:['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'].findIndex(x=>norm(mv).startsWith(x.slice(0,3)))+1; return m>=1&&dv>=1&&dv<=31?new Date(ano-(m>new Date().getMonth()+1?1:0),m-1,dv,12):null; };
   const out=[], semData=[], semEx={}, vistos=new Map();
-  for(const r of U.rows){ const d=dataExt(r[id]); const exr=r[ie]; if(!d){ semData.push(r); continue; } const ex=casaExec(exr); if(!ex){ const k=String(exr||'(vazio)'); semEx[k]=(semEx[k]||0)+1; continue; }
+  for(const r of U.rows){ const d=id===-2?dMD(r):dataExt(r[id]); const exr=r[ie]; if(!d){ semData.push(r); continue; } const ex=casaExec(exr); if(!ex){ const k=String(exr||'(vazio)'); semEx[k]=(semEx[k]||0)+1; continue; }
     const mat=im>=0?toMat(r[im]):null, q=iq>=0?(toNum(r[iq])||0):1, det=idt>=0&&r[idt]!=null?String(r[idt]).trim():null;
-    let ident=ii>=0&&r[ii]!=null&&String(r[ii]).trim()?String(r[ii]).trim():[d.toISOString().slice(0,16),ex,mat||'',det||'',q].join('|');
+    let ident=ii>=0&&r[ii]!=null&&String(r[ii]).trim()?(o===ORIG_EXT[1]&&/^\d+$/.test(String(r[ii]).trim())?'SOL:':'')+String(r[ii]).trim():[d.toISOString().slice(0,16),ex,mat||'',det||'',q].join('|');
     const n=(vistos.get(ident)||0)+1; vistos.set(ident,n); if(n>1&&ii<0) ident+='#'+n; else if(n>1) continue;
     if(q>0) out.push({origem:o,data:d.toISOString(),executivo:ex,matricula:mat,quantidade:q,identificador:ident,detalhe:det}); }
   return {out,semData,semEx,o};
@@ -3765,6 +3773,40 @@ async function extGravar(){
     const {error}=await sb.from('controle_externo').upsert(ch,{onConflict:'origem,identificador',ignoreDuplicates:true}); if(error) return toast(error.message.includes('controle_externo')?'Rode o SQL 31 no Supabase antes.':error.message,true); n+=ch.length; }
   await sb.from('cargas').insert({tipo:'externo',competencia:nowComp(),arquivo:S.extUp.arquivo,linhas:n,detalhe:{origem:x.o}});
   closeModal(); upMsg(`<div class="msg ok">${esc(x.o)}: ${int(n)} registros conferidos (os já existentes não duplicam).</div>`); S.ctl.t=0; await reload('cargas'); render();
+}
+
+/* ---------- 1b) integração automática com o Painel de Vencidos (projeto da Tayene) ---------- */
+const PV_PADRAO='https://rekwbpzyxufkzsdvgfjp.supabase.co';
+async function pvCfg(){ try{ const {data}=await sb.from('config_integracoes').select('valor,atualizado_em').eq('chave','painel_vencidos').maybeSingle(); return data?.valor?{...JSON.parse(data.valor),em:data.atualizado_em}:null; }catch(_){ return null; } }
+function pvConectar(){
+  modal(`<div class="modal sm"><div class="mh"><div><h3>Conectar ao Painel de Vencidos</h3><p>Acionamentos e produtividade entram sozinhos no Controle de atuação</p></div><button class="x" onclick="closeModal()">×</button></div>
+  <div class="mb"><div class="msg info" style="margin:0 0 12px">1) No Supabase do <b>Painel de Vencidos</b> (não o da Carteira Viva), rode o arquivo <b>Painel_de_Vencidos_integracao_Carteira_Viva.sql</b>. No fim ele mostra um <b>TOKEN</b>.<br>2) Cole aqui o token e a chave pública (anon / publishable) do projeto do painel: Supabase › Project Settings › API.</div>
+    <div class="fgrid"><div class="fld full"><label>Endereço do projeto do painel</label><input id="pv_u" value="${PV_PADRAO}"></div>
+    <div class="fld full"><label>Chave pública (anon / publishable)</label><input id="pv_k" placeholder="eyJ… ou sb_publishable_…"></div>
+    <div class="fld full"><label>Token da integração</label><input id="pv_t" placeholder="o código que o SQL mostrou"></div><div id="pv_msg" class="full"></div></div></div>
+  <div class="mf"><button class="btn sec" onclick="closeModal()">Cancelar</button><button class="btn" onclick="pvSalvar()">Conectar e sincronizar</button></div></div>`); }
+async function pvSalvar(){
+  const c={url:$('pv_u').value.trim().replace(/\/$/,''),key:$('pv_k').value.trim(),token:$('pv_t').value.trim()};
+  if(!/^https:\/\/[\w-]+\.supabase\.co$/.test(c.url)||!c.key||!c.token) return $('pv_msg').innerHTML='<div class="msg err">Preencha o endereço, a chave pública e o token.</div>';
+  $('pv_msg').innerHTML='<div class="msg info">Testando a conexão…</div>';
+  try{ await pvBuscar(c,new Date(Date.now()-864e5).toISOString().slice(0,10)); }catch(e){ return $('pv_msg').innerHTML=`<div class="msg err">Não conectou: ${esc(e.message)}</div>`; }
+  const {error}=await sb.from('config_integracoes').upsert({chave:'painel_vencidos',valor:JSON.stringify(c),atualizado_em:new Date().toISOString()}); if(error) return $('pv_msg').innerHTML=`<div class="msg err">${esc(error.message)}</div>`;
+  closeModal(); toast('Conectado ao Painel de Vencidos · buscando o histórico…'); await pvSync(false,true); }
+async function pvBuscar(c,desde){
+  const r=await fetch(`${c.url}/rest/v1/rpc/cv_atividades`,{method:'POST',headers:{apikey:c.key,Authorization:'Bearer '+c.key,'Content-Type':'application/json'},body:JSON.stringify({p_token:c.token,p_desde:desde})});
+  const j=await r.json().catch(()=>null); if(!r.ok) throw new Error(j?.message||('erro '+r.status)); return j||[]; }
+async function pvSync(silencio,tudo){
+  if(!S.gestao) return; const c=await pvCfg(); if(!c) return silencio?null:toast('Painel de Vencidos ainda não conectado.',true);
+  const ult=S.cargas.find(x=>x.tipo==='painel_vencidos'); if(silencio&&ult&&Date.now()-new Date(ult.enviado_em)<2*36e5) return;
+  const desde=tudo||!ult?'2026-01-01':new Date(Date.now()-7*864e5).toISOString().slice(0,10);
+  try{
+    const rows=await pvBuscar(c,desde), semEx={}; const out=[];
+    for(const x of rows){ const ex=casaExec(x.executivo); if(!ex){ semEx[x.executivo]=(semEx[x.executivo]||0)+1; continue; }
+      out.push({origem:x.origem,data:x.data,executivo:ex,matricula:x.matricula||null,quantidade:1,identificador:x.identificador,detalhe:x.detalhe||null}); }
+    for(let i=0;i<out.length;i+=500){ const {error}=await sb.from('controle_externo').upsert(out.slice(i,i+500),{onConflict:'origem,identificador',ignoreDuplicates:true}); if(error) throw error; }
+    await sb.from('cargas').insert({tipo:'painel_vencidos',competencia:nowComp(),arquivo:'Painel de Vencidos (automático)',linhas:out.length,detalhe:{desde,sem_executivo:semEx}});
+    S.ctl.t=0; await reload('cargas'); if(!silencio){ const se=Object.keys(semEx); toast(`Painel de Vencidos: ${int(out.length)} registros conferidos desde ${fdate(desde)}${se.length?` · ${se.length} nome(s) não reconhecido(s)`:''}`); render(); }
+  }catch(e){ if(!silencio) toast('Painel de Vencidos: '+(e.message||e),true); }
 }
 
 /* ---------- 2) dash mês a mês ---------- */
