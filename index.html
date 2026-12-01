@@ -3804,8 +3804,10 @@ async function pvBuscar(c,desde,umLote){
   return out; }
 async function pvSync(silencio,tudo){
   if(!S.gestao) return; const c=await pvCfg(); if(!c) return silencio?null:toast('Painel de Vencidos ainda não conectado.',true);
-  const ult=S.cargas.find(x=>x.tipo==='painel_vencidos'); if(silencio&&ult&&Date.now()-new Date(ult.enviado_em)<2*36e5) return;
-  const completo=tudo||!ult||!(ult.detalhe&&ult.detalhe.v>=2); if(completo) silencio=false;
+  const ult=S.cargas.find(x=>x.tipo==='painel_vencidos');
+  const completo=tudo||!ult||!(ult.detalhe&&ult.detalhe.v>=2); if(completo) silencio=false;   // falta o histórico: busca tudo, mesmo que tenha sincronizado há pouco
+  if(silencio&&ult&&Date.now()-new Date(ult.enviado_em)<2*36e5) return;
+  if(completo) toast('Painel de Vencidos: buscando o histórico completo…');
   const desde=completo?'2025-01-01':new Date(Date.now()-7*864e5).toISOString().slice(0,10);
   try{
     const rows=await pvBuscar(c,desde), semEx={}; const out=[];
