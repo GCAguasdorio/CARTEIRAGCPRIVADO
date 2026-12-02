@@ -486,6 +486,8 @@ body.ap-aberto{overflow:hidden}
 .lp-badge.blue{background:#e3eefb;color:#2c6fb0}.lp-badge.bad{background:#fde8ea;color:#b8484f}.lp-badge.warn{background:#fff1dc;color:#a8650a}.lp-badge.ok{background:#e3f5ec;color:#23824f}
 .lp-sec{padding:12px 0;border-bottom:1px solid #eef1f5}.lp-h{font-weight:800;color:#0f2b4a;margin-bottom:6px;display:flex;gap:8px;align-items:center}.lp-h small{color:#8794a6;font-weight:600}
 .lp-tb td,.lp-tb th{padding:6px 8px;font-size:12.5px}.lp-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.lp-kv div{background:#f5f8fc;border-radius:10px;padding:8px 10px}.lp-kv span{display:block;font-size:11px;color:#6b7684}.lp-kv b{font-size:14px}
+.est-prox{margin-top:8px;background:#eaf3fd;border:1px dashed #9ec1e8;color:#1f4f84;border-radius:10px;padding:8px 12px;font-size:13px}
+.ed-se{display:block;font-size:11px;color:#2c6fb0;margin-top:3px}.ed-prox{grid-column:1/-1;font-size:11.5px;color:#2c6fb0;margin-top:2px}
 </style>
 </head>
 <body>
@@ -2686,7 +2688,7 @@ function ctlMonta(hist,recs,cobs,ced=[]){
   const g=new Map();
   for(const h of hist){ const k=`${h.acao_id}|${h.matricula}|${h.por||''}|${String(h.em).slice(0,19)}`; let a=g.get(k);
     if(!a){ const b=S.acao.find(x=>x.acao_id===h.acao_id&&x.matricula===h.matricula)||{}; a={tipo:h.acao_id,matricula:h.matricula,cliente:b.cliente||'',dono:b.executivo||'',por:nomeDeEmail(h.por,b.executivo),email:h.por,em:new Date(h.em),campos:[],status:null,obs:null,atual:b.status_atuacao||b.status||null}; g.set(k,a); }
-    a.campos.push(`${CAMPO_L[h.campo]||h.campo}: ${h.para??'—'}`); if(h.campo==='status_atuacao'||(h.campo==='status'&&!a.status)) a.status=h.para; if(h.campo==='observacao') a.obs=h.para; if(['status_atuacao','pode_antecipar','fatura_antecipada','data_antecipar','os','visita_realizada'].includes(h.campo)&&h.para) a.decidiu=true; }
+    a.campos.push(`${CAMPO_L[h.campo]||h.campo}: ${h.para??'—'}`); if(h.campo==='status_atuacao'||(h.campo==='status'&&!a.status)) a.status=h.para; if(h.campo==='observacao') a.obs=h.para; if(h.campo==='plano_acao') a.plano=h.para; if(['status_atuacao','pode_antecipar','fatura_antecipada','data_antecipar','os','visita_realizada'].includes(h.campo)&&h.para) a.decidiu=true; }
   const L=[...g.values()];
   for(const r of recs) L.push({tipo:'rec',matricula:r.matricula,cliente:r.cliente||'',dono:r.executivo||'',por:nomeDeEmail(r.solicitante_email,r.executivo),email:r.solicitante_email,em:new Date(r.criado_em),campos:[`Pagamento: ${r.tipo_pagamento||''}`,`Saldo c/ desconto: ${money2(r.saldo_desconto)}`],status:'Solicitada · '+(r.status||''),obs:r.resumo||null});
   for(const o of cobs) L.push({tipo:'obs',matricula:o.matricula,cliente:(S.cart.base||{})[o.matricula]?.cliente||saldoMat(o.matricula)?.cliente||'',dono:o.executivo||'',por:nomeDeEmail(o.atualizado_por,o.executivo),email:o.atualizado_por,em:new Date(o.atualizado_em),campos:[],status:'Observação de controle',obs:o.observacao});
@@ -3192,107 +3194,90 @@ async function feriasExcluir(id){ if(!confirm('Excluir este período de férias?
    A tratativa é gravada em status_atuacao (gráficos, filtros e SLA continuam iguais).
    ===================================================================== */
 const ACOES_ESTEIRA=[7];   // por enquanto só a Atuação Saldo · depois: 2 (Cobrança) e 6 (Base de Cobrança)
-const EF_OPTS=[['','Em atuação'],['Acordo aceito','Acordo aceito'],['Pagamento identificado','Pagamento identificado'],['Encaminhado jurídico','Encaminhado jurídico'],['Proposta recusada','Proposta recusada']];
+const EF_OPTS=[['','Em atuação'],['Proposta enviada','Proposta enviada'],['Em aprovação','Em aprovação'],['Acordo aceito','Acordo aceito'],['Pagamento identificado','Pagamento identificado'],['Recuperado','Recuperado'],['Cancelamento de débito','Cancelamento de débito'],['Encaminhado jurídico','Encaminhado jurídico'],['Proposta recusada','Proposta recusada'],['Finalizado','Encerrado (finalizado)']];
+const EF_CONC=new Set(['Acordo aceito','Pagamento identificado','Recuperado','Cancelamento de débito','Encaminhado jurídico','Proposta recusada','Finalizado']);
 const TIPOS_CAMPO=[['lista','Lista suspensa'],['texto','Texto'],['data','Data'],['valor','Valor (R$)'],['simnao','Sim / Não']];
 const L_=(id,rotulo,opcoes)=>({id,rotulo,tipo:'lista',opcoes}), T_=(id,rotulo)=>({id,rotulo,tipo:'texto'}), D_=(id,rotulo)=>({id,rotulo,tipo:'data'}), V_=(id,rotulo)=>({id,rotulo,tipo:'valor'}), SN_=(id,rotulo)=>({id,rotulo,tipo:'simnao'});
 let _tid=0; const tr=(nome,campos,ef,extra)=>({id:'t'+(++_tid),nome,...(campos&&campos.length?{campos}:{}),...(ef?{ef}:{}),...(extra||{})});
-const COB_PADRAO = () => { _tid=0; return {
+/* Modelo v2 (dez/2026): funil Abordagem › Abordagem Operacional › Diagnóstico › Negociação › Fluxo › Recuperado / Encerrado sem recuperação.
+   caixinha.se = {c:'id', v:'valor'} → só aparece quando a caixinha c tem esse valor (menu de contexto)
+   tratativa.prox = 'texto' ou [{se:{c,v},p:'texto'}, …, {p:'padrão'}] → mostra o próximo passo */
+const COB_VERSAO=2;
+const SE_=(campo,c,v)=>({...campo,se:{c,v}}), OB_=campo=>({...campo,obrig:true});
+const COB_PADRAO = () => { _tid=0; return { versao:COB_VERSAO,
   campos:[
-    L_('forma_contato','Forma de contato',['Telefone','WhatsApp','E-mail','Visita presencial','Reunião online']),
-    T_('falou_com','Falou com (nome / cargo)'),
-    L_('resultado_contato','Resultado do contato',['Cliente vai pagar','Cliente pediu prazo','Cliente contesta o débito','Cliente sem condições de pagar','Cliente não localizado','Responsável ausente']),
-    SN_('interesse_negociar','Interesse em negociar?'),
-    T_('proxima_acao','Próxima ação'),
-    D_('data_visita','Data da visita'),
+    OB_(D_('data_visita','Visita / reunião agendada para')),
+    T_('os_numero','Nº da O.S.'),
+    T_('os_responsavel','Responsável pela O.S.'),
+    SN_('os_realizada','A O.S. foi realizada?'),
+    SE_(D_('data_reagendamento','Reagendada para'),'os_realizada','Não'),
+    SE_(SN_('os_realizada_reag','Realizada após o reagendamento?'),'os_realizada','Não'),
+    SE_(L_('area_cobrada','Cobrança da área responsável (interno)',['Operação','Comercial','Cadastro','Faturamento','Jurídico','Outra área']),'os_realizada_reag','Não'),
+    V_('valor_proposta','Valor da proposta (R$)'),
+    D_('data_proposta','Data do envio da proposta'),
     {id:'agendamento',rotulo:'Data do pagamento agendado',tipo:'data',obrig:true,fixo:true},
     {id:'vencimento',rotulo:'Data de vencimento',tipo:'data',obrig:true,fixo:true},
-    V_('valor_prometido','Valor a pagar (R$)'),
-    L_('forma_pagamento','Forma de pagamento',['Boleto','PIX / TED','Débito automático','Parcelamento','Cartão de crédito']),
-    V_('valor_proposta','Valor da proposta (R$)'),
-    V_('valor_negociado','Valor negociado (R$)'),
-    L_('status_negociacao','Status da negociação',['Em andamento','Aguardando retorno','Em aprovação','Aprovada','Recusada','Formalizada','Sem acordo']),
-    L_('com_quem','Com quem está?',['Cliente','Advogado do cliente','Executivo responsável','Gestão','Jurídico','Comercial','Faturamento','Outra área interna']),
-    T_('responsavel','Responsável / contato'),
-    D_('prazo_retorno','Prazo de retorno'),
-    D_('data_formalizacao','Data da formalização'),
-    T_('parcelas','Quantidade de parcelas'),
-    L_('motivo_nao_conclusao','Motivo da não conclusão',['Cliente sem condições financeiras','Discorda do valor','Não aceita as condições','Sem retorno do cliente','Aguardando decisão judicial']),
-    SN_('nova_negociacao','Possibilidade de nova negociação?'),
-    T_('protocolo','Nº do processo / protocolo / O.S.'),
-    V_('valor_acordo','Valor do acordo (R$)'),
-    L_('status_cumprimento','Status do cumprimento',['Em dia','Em atraso','Cumprido','Descumprido']),
-    T_('pendencia','Pendência identificada'),
-    L_('motivo_vistoria','Motivo da vistoria',['Divergência de abastecimento','Validar abastecimento','Verificar disponibilidade de rede','Verificar irregularidade','Avaliação técnica']),
-    L_('resp_vistoria','Responsável pela vistoria',['INEA','Operação','VCG','Área técnica','Outra área']),
-    D_('data_vistoria','Data da vistoria'),
-    L_('resultado_vistoria','Resultado da vistoria',['Regular','Irregular','Abastecimento confirmado','Abastecimento não confirmado','Necessita adequação','Sem possibilidade de atendimento','Aguardando parecer']),
-    SN_('nova_atuacao','Necessita nova atuação?'),
-    L_('motivo_cancelamento','Motivo do cancelamento',['Erro de faturamento','Cobrança indevida','Duplicidade de cobrança','Abastecimento não realizado','Problema cadastral','Divergência de leitura','Decisão judicial']),
-    V_('valor_debito','Valor do débito envolvido (R$)'),
-    T_('qtd_faturas','Quantidade de faturas'),
-    L_('area_resp','Área responsável',['Faturamento','Comercial','Operação','Jurídico','Cadastro','Gestão']),
-    V_('valor_aprovado','Valor aprovado para cancelamento (R$)'),
-    D_('data_aprovacao','Data da aprovação'),
-    T_('resp_aprovacao','Responsável pela aprovação'),
-    T_('motivo_reprovacao','Motivo da reprovação'),
-    SN_('reavaliacao','Possibilidade de reavaliação?'),
-    V_('valor_cancelado','Valor efetivamente cancelado (R$)'),
-    D_('data_execucao','Data da execução'),
-    L_('tipo_atuacao_com','Tipo de atuação',['Articulação com liderança','Visita ao local','Mediação de conflito','Identificação de dificuldades de pagamento','Ação de cobrança','Oferta de acordo comercial']),
-    SN_('contato_lideranca','Houve contato com liderança?'),
-    L_('resultado_com','Resultado da atuação',['Cliente localizado','Cliente não localizado','Liderança acionada','Proposta apresentada','Cliente demonstrou interesse','Cliente não demonstrou interesse','Necessita nova atuação','Concluída']),
-    SN_('interesse_acordo','Houve interesse em acordo?'),
-    L_('motivo_acionamento','Motivo do acionamento',['Divergência de faturamento','Divergência cadastral','Análise de consumo','Análise financeira','Avaliação comercial','Apoio jurídico','Solicitação de exceção']),
-    D_('data_encaminhamento','Data do encaminhamento'),
-    L_('resultado_analise','Resultado da análise',['Procedente','Improcedente','Parcialmente procedente']),
-    T_('pendencias_doc','Informações / documentos pendentes'),
-    L_('motivo_contestacao','Motivo da contestação',['Consumo / valor alto','Cobrança de esgoto','Leitura','Tarifa / categoria','Fatura não recebida','Vazamento']),
-    T_('descricao_plano','Descrição do plano de ação')],
+    SN_('pagou','Pagou?'),
+    D_('data_pagamento','Data do pagamento'),
+    T_('protocolo','Nº do processo'),
+    SN_('aceita','A proposta foi aceita?'),
+    SE_(V_('valor_flex','Valor da proposta flexibilizada (R$)'),'aceita','Não'),
+    SE_(SN_('aceita_flex','A flexibilização foi aceita?'),'aceita','Não'),
+    OB_(L_('tipo_fluxo','Tipo',['Cancelamento','Desconto futuro','Acordo de vacância','Contrato de demanda','Enc. s/ Rec.'])),
+    L_('forma_fluxo','À vista / Parcelado',['À vista','Parcelado']),
+    SN_('desconto','Desconto?'),
+    SE_(T_('desconto_valor','Desconto (% ou R$)'),'desconto','Sim'),
+    SE_(T_('tempo_desconto','Tempo do desconto'),'desconto','Sim'),
+    T_('obs_fluxo','OBS do fluxo'),
+    OB_(V_('valor_pago','Valor pago (R$)')),
+    OB_(V_('valor_entrada','Valor de entrada (R$)')),
+    OB_(T_('qtd_parcelas','Quantidade de parcelas')),
+    OB_(D_('data_entrada','Data do pagamento da entrada')),
+    OB_(V_('valor_cancelado','Valor cancelado (R$)')),
+    OB_(T_('motivo_cancel','Motivo do cancelamento'))],
   planos:[
-    {id:'cobranca',nome:'Cobrança / Visita',campos:['forma_contato','falou_com','resultado_contato','interesse_negociar','proxima_acao'],trat:[
-      tr('Contato realizado'), tr('Contato realizado - aguardando retorno do cliente'), tr('Visita agendada',['data_visita']),
-      tr('Sem contato - visita programada para essa semana',['data_visita']), tr('Visita realizada'), tr('Aguardando retorno'),
-      tr('Proposta de negociação'), tr('Sem sucesso na atuação')]},
-    {id:'pagamento',nome:'Pagamento',campos:[],trat:[
-      tr('Pagamento agendado',['agendamento','valor_prometido','forma_pagamento'],'Acordo aceito'), tr('A VENCER',['vencimento'],'',{so:[6]}),
-      tr('Pago - sem débito no sistema',[],'Pagamento identificado'), tr('Sem débito no sistema - parcelamento realizado',['forma_pagamento','parcelas'],'Pagamento identificado'),
-      tr('Flutuante/Perfil escorregadio - Já teve pagamento no mês atual'), tr('Flutuante/Perfil escorregadio')]},
-    {id:'acordo_comercial',nome:'Acordo Comercial',campos:['status_negociacao','com_quem','responsavel','prazo_retorno'],trat:[
-      tr('Contato inicial com o cliente'), tr('Proposta apresentada',['valor_proposta']), tr('Proposta de acordo apresentada',['valor_proposta']),
-      tr('Aguardando retorno do cliente'), tr('Em aprovação pelo cliente'), tr('Reunião com advogado'), tr('Em negociação',['valor_proposta','valor_negociado']),
-      tr('Negociação de contrato/vacância em andamento'), tr('Aguardando formalização do acordo',['valor_negociado']),
-      tr('Acordo formalizado',['valor_negociado','data_formalizacao','forma_pagamento','parcelas'],'Acordo aceito'),
-      tr('Acordo recusado',['motivo_nao_conclusao','nova_negociacao'],'Proposta recusada'), tr('Sem sucesso na negociação',['motivo_nao_conclusao','nova_negociacao'],'Proposta recusada')]},
-    {id:'acordo_judicial',nome:'Acordo Judicial',campos:['protocolo','valor_acordo','status_cumprimento','pendencia'],trat:[
-      tr('Cliente com Processo Judicial',[],'Encaminhado jurídico'), tr('Acordo em andamento',[],'Encaminhado jurídico'), tr('Acordo cumprido',[],'Pagamento identificado'),
-      tr('Acordo descumprido',[],'Encaminhado jurídico'), tr('Aguardando retorno do Jurídico',[],'Encaminhado jurídico'), tr('Necessária nova avaliação',[],'Encaminhado jurídico')]},
-    {id:'vistoria',nome:'Vistoria com INEA',campos:['motivo_vistoria','resp_vistoria','data_vistoria'],trat:[
-      tr('Solicitar vistoria'), tr('Aguardando agendamento'), tr('Vistoria agendada'), tr('Vistoria pendente de ser realizada - Já solicitei prioridade'),
-      tr('Vistoria realizada',['resultado_vistoria','nova_atuacao']), tr('Validar abastecimento'), tr('Aguardando parecer técnico'), tr('Aguardando documentação',['pendencias_doc']),
-      tr('Necessária nova vistoria',['prazo_retorno']), tr('Vistoria concluída',['resultado_vistoria','nova_atuacao']), tr('Sem possibilidade de regularização',['resultado_vistoria'])]},
-    {id:'cancelamento',nome:'Cancelamento de Débitos',campos:['motivo_cancelamento','valor_debito','qtd_faturas','area_resp','responsavel'],trat:[
-      tr('Solicitação recebida'), tr('Em análise documental'), tr('Encaminhado para área responsável',['prazo_retorno']), tr('Aguardando validação interna',['prazo_retorno']),
-      tr('Aguardando documentação do cliente',['pendencias_doc','prazo_retorno']), tr('Em aprovação',['prazo_retorno']),
-      tr('Cancelamento aprovado',['valor_aprovado','data_aprovacao','resp_aprovacao']), tr('Cancelamento reprovado',['motivo_reprovacao','reavaliacao']),
-      tr('Cancelamento realizado',['valor_cancelado','data_execucao']), tr('Concluído')]},
-    {id:'comunidade',nome:'Ação com Time de Comunidade',campos:['tipo_atuacao_com','responsavel'],trat:[
-      tr('Acionamento do time de comunidade'), tr('Direcionado ao Time de Comunidades - Acompanhando'), tr('Aguardando articulação'),
-      tr('Articulação com liderança',['contato_lideranca']), tr('Visita à comunidade / condomínio',['data_visita','contato_lideranca']), tr('Identificação do cenário'),
-      tr('Ofertar acordo comercial',['interesse_acordo']), tr('Aguardando retorno do cliente'), tr('Em acompanhamento'),
-      tr('Ação concluída',['resultado_com','interesse_acordo']), tr('Sem sucesso na atuação',['resultado_com'])]},
-    {id:'analise',nome:'Análise / Tratativa Interna',campos:['motivo_acionamento','area_resp','responsavel','data_encaminhamento','prazo_retorno'],trat:[
-      tr('Encaminhado para área responsável'), tr('Em análise interna'), tr('Aguardando parecer'), tr('Aguardando validação'), tr('Aguardando aprovação'),
-      tr('Retorno recebido',['resultado_analise']), tr('Necessária complementação',['pendencias_doc']), tr('Concluído',['resultado_analise']),
-      tr('Fatura em contestação',['motivo_contestacao','protocolo']), tr('Não concorda com a cobrança de esgoto'), tr('Faturão'),
-      tr('Pendente de fluxo interno (aprovação, gestão, faturamento)')]},
-    {id:'impedimento',nome:'Impedimento',campos:[],trat:[tr('Local fechado/abandonado/consumo final'), tr('Cliente cortado')]},
-    {id:'outros',nome:'Outros',campos:['descricao_plano','responsavel'],trat:[tr('Outra atuação')]}]
+    {id:'abordagem',nome:'Abordagem',campos:[],trat:[
+      tr('Sem contato / Cliente não localizado',['data_visita'],'',{prox:'Diagnóstico'}),
+      tr('Contato efetivo',[],'',{prox:'Diagnóstico'})]},
+    {id:'operacional',nome:'Abordagem Operacional',campos:['os_numero','os_responsavel'],trat:[
+      ...['Duplicidade','Regularização cadastral','Área de risco','Débito contestado','Imóvel desocupado'].map(n=>tr(n,[],'',{prox:'Aguardando O.S. (abrir a O.S. com responsável)'})),
+      tr('Aguardando O.S.',['os_realizada','data_reagendamento','os_realizada_reag','area_cobrada'],'',{prox:[
+        {se:{c:'os_realizada',v:'Sim'},p:'Diagnóstico'},{se:{c:'os_realizada_reag',v:'Sim'},p:'Diagnóstico'},
+        {se:{c:'os_realizada_reag',v:'Não'},p:'Cobrança da área responsável (interno)'},{se:{c:'os_realizada',v:'Não'},p:'Reagendamento'},{p:'Aguardando a O.S.'}]})]},
+    {id:'diagnostico',nome:'Diagnóstico',campos:[],trat:[
+      tr('Dificuldade financeira',['valor_proposta','data_proposta'],'',{prox:'Negociação (proposta enviada)'}),
+      tr('Sem interesse em negociar',['valor_proposta','data_proposta'],'',{prox:'Negociação (proposta enviada)'}),
+      tr('Pagamento agendado',['agendamento','pagou'],'Acordo aceito',{prox:[{se:{c:'pagou',v:'Sim'},p:'Recuperado'},{se:{c:'pagou',v:'Não'},p:'Negociação (proposta enviada pós vencimento)'},{p:'Aguardando o pagamento'}]}),
+      tr('Já realizou pagamento dentro do mês (vencimento alternativo)',['data_pagamento'],'Pagamento identificado'),
+      tr('Judicial',['protocolo'],'Encaminhado jurídico'),
+      tr('Duplicidade (já possui O.S.)',['os_numero'],'',{prox:'Fluxo · Cancelamento (aguardando fluxo interno)'}),
+      tr('Retificação de fatura (O.S. anexa)',['os_numero']),
+      tr('Parcelamento realizado',[],'',{prox:'Recuperado'}),
+      tr('Pagamento realizado',[],'',{prox:'Recuperado'})]},
+    {id:'negociacao',nome:'Negociação',campos:['valor_proposta','data_proposta','aceita','valor_flex','aceita_flex'],trat:[
+      ...['Proposta enviada','Proposta enviada pós vencimento'].map(n=>tr(n,[],'Proposta enviada',{prox:[
+        {se:{c:'aceita',v:'Sim'},p:'Fluxo · Aguardando aprovação'},{se:{c:'aceita_flex',v:'Sim'},p:'Fluxo · Aguardando aprovação'},
+        {se:{c:'aceita_flex',v:'Não'},p:'Possibilidade de ação de corte'},{se:{c:'aceita',v:'Não'},p:'Flexibilização de proposta'},{p:'Aguardando o retorno do cliente'}]})),
+      tr('Possibilidade de ação de corte')]},
+    {id:'fluxo',nome:'Fluxo',campos:['tipo_fluxo','forma_fluxo','desconto','desconto_valor','tempo_desconto','obs_fluxo'],trat:[
+      tr('Aguardando aprovação',[],'Em aprovação')]},
+    {id:'recuperado',nome:'Recuperado',campos:[],trat:[
+      tr('Pagamento integral',['valor_pago'],'Recuperado'),
+      tr('Parcelamento realizado',['valor_entrada','qtd_parcelas','data_entrada'],'Recuperado')]},
+    {id:'encerrado',nome:'Encerrado sem recuperação',campos:[],trat:[
+      tr('Cancelamento de débito',['valor_cancelado','motivo_cancel'],'Cancelamento de débito'),
+      tr('Judicial',[],'Encaminhado jurídico'),
+      tr('Higienização',[],'Finalizado')]}]
 }; };
 S.cobCfg=COB_PADRAO(); S.cobDraft=null; S.cobPub=null; S.cobPrev=null;
 /* rascunho (gestão edita) × espelhado (o que os executivos usam). Sem espelhado = só o campo aberto. */
 async function loadCobCfg(){ try{ const {data}=await sb.from('config_listas').select('*').in('chave',['cobranca','cobranca_pub']);
     const d=(data||[]).find(x=>x.chave==='cobranca'), p=(data||[]).find(x=>x.chave==='cobranca_pub');
     S.cobPub=p&&p.valor&&p.valor.planos?p:null; S.cobDraft=d&&d.valor&&d.valor.planos?d.valor:(S.cobPub?JSON.parse(JSON.stringify(S.cobPub.valor)):COB_PADRAO());
+    // modelo novo (v2): o rascunho da gestão passa para o funil novo; o antigo fica guardado em 'cobranca_v1'. O que está espelhado não muda até espelhar de novo.
+    if(S.gestao&&(S.cobDraft.versao||1)<COB_VERSAO){ const velho=S.cobDraft; S.cobDraft=COB_PADRAO();
+      try{ await sb.from('config_listas').upsert({chave:'cobranca_v1',valor:velho,atualizado_em:new Date().toISOString(),atualizado_por:S.me.email},{onConflict:'chave'});
+           await sb.from('config_listas').upsert({chave:'cobranca',valor:S.cobDraft,atualizado_em:new Date().toISOString(),atualizado_por:S.me.email},{onConflict:'chave'}); }catch(_){} }
     S.cobDraftInfo=d||null; S.cobCfg=S.cobPub?S.cobPub.valor:S.cobDraft; }catch(_){} }
 const CFG = () => S.cobPrev||S.cobCfg;
 const esteiraAtiva = () => !!S.cobPub || !!S.cobPrev;
@@ -3309,8 +3294,8 @@ const efeitoCob = (st,pl) => tratDef(st,pl)?.ef;
 function esteiraForm(aid,r,pre){
   const v=pre||r, ps=planosAtivos(aid), pl=v.plano_acao||planoDe(v.status_atuacao)?.nome||'';
   return `<div class="full est">
-    <div class="est-h"><span>1</span> Plano de ação</div>
-    <select id="e_pl" onchange="estTrat(${aid})"><option value="">— escolha o plano de ação —</option>${ps.map(p=>`<option ${p.nome===pl?'selected':''}>${esc(p.nome)}</option>`).join('')}</select>
+    <div class="est-h"><span>1</span> Status</div>
+    <select id="e_pl" onchange="estTrat(${aid})"><option value="">— escolha o status —</option>${ps.map(p=>`<option ${p.nome===pl?'selected':''}>${esc(p.nome)}</option>`).join('')}</select>
     <div id="e_trW"></div><div id="e_cpW" class="fgrid" style="margin-top:6px"></div></div>`;
 }
 let _estPre=null;
@@ -3319,16 +3304,16 @@ function estTrat(aid,init){
   const pn=$('e_pl').value, p=(CFG().planos||[]).find(x=>x.nome===pn), w=$('e_trW');
   if(!p){ w.innerHTML=''; $('e_cpW').innerHTML=''; return; }
   const v=_estPre?.v||{}, cur=init?v.status_atuacao:'', ts=tratsDe(p,aid), outro=init&&cur==='Outro';
-  w.innerHTML=`<div class="est-h"><span>2</span> Tratativa</div>
-    <select id="e_tr" onchange="estCampos(${aid})"><option value="">— escolha a tratativa —</option>${ts.map(t=>`<option ${t.nome===cur?'selected':''}>${esc(t.nome)}</option>`).join('')}${cur&&cur!=='Outro'&&!ts.some(t=>t.nome===cur)&&planoDe(cur)===p?`<option selected>${esc(cur)}</option>`:''}<option value="Outro" ${outro?'selected':''}>Outro (descrever)</option></select>
+  w.innerHTML=`<div class="est-h"><span>2</span> ${esc(p.nome)} · o que aconteceu</div>
+    <select id="e_tr" onchange="estCampos(${aid})"><option value="">— escolha —</option>${ts.map(t=>`<option ${t.nome===cur?'selected':''}>${esc(t.nome)}</option>`).join('')}${cur&&cur!=='Outro'&&!ts.some(t=>t.nome===cur)&&planoDe(cur)===p?`<option selected>${esc(cur)}</option>`:''}<option value="Outro" ${outro?'selected':''}>Outro (descrever)</option></select>
     <input id="e_trO" placeholder="Descreva a tratativa" style="margin-top:6px;display:${outro?'':'none'}" value="${esc(outro?(_estPre.det.tratativa_outro||''):'')}">`;
   estCampos(aid,init);
 }
 function campoHTML(c,val,obrig){
   const req=obrig?' <span style="color:var(--rose)">*</span>':'', id='ec_'+c.id;
   if(c.tipo==='lista'){ const ops=c.opcoes||[], out=val&&!ops.includes(val);
-    return `<div class="fld"><label>${esc(c.rotulo)}${req}</label><select id="${id}" onchange="$('${id}_o').style.display=this.value==='__outro'?'':'none'"><option value="">—</option>${ops.map(o=>`<option ${o===val?'selected':''}>${esc(o)}</option>`).join('')}<option value="__outro" ${out?'selected':''}>Outro (descrever)</option></select><input id="${id}_o" placeholder="Descreva" style="margin-top:6px;display:${out?'':'none'}" value="${esc(out?val:'')}"></div>`; }
-  if(c.tipo==='simnao') return `<div class="fld"><label>${esc(c.rotulo)}${req}</label><select id="${id}"><option value="">—</option>${['Sim','Não'].map(o=>`<option ${o===val?'selected':''}>${o}</option>`).join('')}</select></div>`;
+    return `<div class="fld"><label>${esc(c.rotulo)}${req}</label><select id="${id}" onchange="$('${id}_o').style.display=this.value==='__outro'?'':'none';estCtx()"><option value="">—</option>${ops.map(o=>`<option ${o===val?'selected':''}>${esc(o)}</option>`).join('')}<option value="__outro" ${out?'selected':''}>Outro (descrever)</option></select><input id="${id}_o" placeholder="Descreva" style="margin-top:6px;display:${out?'':'none'}" value="${esc(out?val:'')}"></div>`; }
+  if(c.tipo==='simnao') return `<div class="fld"><label>${esc(c.rotulo)}${req}</label><select id="${id}" onchange="estCtx()"><option value="">—</option>${['Sim','Não'].map(o=>`<option ${o===val?'selected':''}>${o}</option>`).join('')}</select></div>`;
   if(c.tipo==='data') return `<div class="fld"><label>${esc(c.rotulo)}${req}</label><input type="date" id="${id}" value="${esc(val||'')}"></div>`;
   if(c.tipo==='valor') return `<div class="fld"><label>${esc(c.rotulo)}${req}</label><input id="${id}" inputmode="decimal" placeholder="0,00" value="${val!=null&&val!==''?(typeof val==='number'?val.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}):esc(val)):''}"></div>`;
   return `<div class="fld"><label>${esc(c.rotulo)}${req}</label><input id="${id}" value="${esc(val||'')}"></div>`;
@@ -3337,7 +3322,9 @@ function camposAtivos(aid){
   const p=(CFG().planos||[]).find(x=>x.nome===$('e_pl')?.value); if(!p) return [];
   const tn=$('e_tr')?.value, t=(p.trat||[]).find(x=>x.nome===tn);
   const ids=[...new Set([...(p.campos||[]),...((t&&t.campos)||[])])];
-  return ids.map(campoDef).filter(Boolean).filter(c=>!(c.id==='vencimento'&&aid!==6));
+  const det=_estPre?.det||{}, val=id=>{ const c=campoDef(id), x=c?lerCampo(c):undefined; return x!==undefined?x:det[id]; };
+  const L=ids.map(campoDef).filter(Boolean).filter(c=>!(c.id==='vencimento'&&aid!==6));
+  return L.filter(c=>!c.se||(L.some(o=>o.id===c.se.c)&&String(val(c.se.c)??'')===String(c.se.v)));
 }
 function estCampos(aid,init){
   const tr=$('e_tr'); if(!tr) return; $('e_trO').style.display=tr.value==='Outro'?'':'none';
@@ -3348,10 +3335,21 @@ function estCampos(aid,init){
   if(!tr.value){ w.innerHTML=''; return; }
   const cs=camposAtivos(aid);
   const val=c=> c.id==='agendamento'?(det.agendamento??v.data_agendamento): c.id==='vencimento'?(det.vencimento??(v.status_atuacao==='A VENCER'?v.novo_vencimento:'')): det[c.id];
-  w.innerHTML=(cs.length?`<div class="est-h full"><span>3</span> Informações da tratativa</div>`:'')+cs.map(c=>campoHTML(c,val(c),c.obrig)).join('')
+  w.innerHTML=(cs.length?`<div class="est-h full"><span>3</span> Informações</div>`:'')+cs.map(c=>campoHTML(c,val(c),c.obrig)).join('')
+    +`<div class="full" id="e_prox">${proxHTML(aid)}</div>`
     +`<div class="est-h full"><span>${cs.length?4:3}</span> Prazo e situação</div>
      <div class="fld"><label>Prazo do cliente</label><input type="date" id="e_pz" value="${esc(det.prazo_cliente||'')}"><span class="help">Data combinada com o cliente para retorno ou solução.</span></div>`;
 }
+function proxDe(t,val){ const P=t&&t.prox; if(!P) return ''; if(typeof P==='string') return P;
+  for(const r of P){ if(!r.se) return r.p; if(String(val(r.se.c)??'')===String(r.se.v)) return r.p; } return ''; }
+function proxHTML(aid){ const p=(CFG().planos||[]).find(x=>x.nome===$('e_pl')?.value), t=p&&(p.trat||[]).find(x=>x.nome===$('e_tr')?.value);
+  const val=id=>{ const c=campoDef(id), e=c&&$('ec_'+id); return e?lerCampo(c):_estPre?.det?.[id]; };
+  const n=proxDe(t,val); return n?`<div class="est-prox">➜ Próximo passo: <b>${esc(n)}</b></div>`:''; }
+/* menu de contexto: uma resposta abre/fecha as próximas caixinhas e atualiza o próximo passo */
+function estCtx(){ if(!_estPre) return; const aid=_estPre.aid; const antes=(CFG().campos||[]).filter(c=>$('ec_'+c.id)).map(c=>c.id).join();
+  for(const c of CFG().campos||[]){ const x=lerCampo(c); if(x!==undefined) _estPre.det[c.id]=x; }
+  const depois=camposAtivos(aid).map(c=>c.id).sort((x,y)=>(CFG().campos||[]).findIndex(c=>c.id===x)-(CFG().campos||[]).findIndex(c=>c.id===y)).join();
+  if(antes!==depois){ const pz=$('e_pz')?.value; estCampos(aid,false); if(pz&&$('e_pz')) $('e_pz').value=pz; } else { const b=$('e_prox'); if(b) b.innerHTML=proxHTML(aid); } }
 function lerCampo(c){ const e=$('ec_'+c.id); if(!e) return undefined;
   if(c.tipo==='lista'&&e.value==='__outro') return ($('ec_'+c.id+'_o').value||'').trim();
   if(c.tipo==='valor'){ const t=e.value.trim(); if(!t) return ''; const n=+t.replace(/\./g,'').replace(',','.'); return isNaN(n)?t:n; }
@@ -3361,8 +3359,8 @@ function esteiraLer(aid){
   const obs=($('a_obs').value||'').trim();
   if(!esteiraAtiva()){ if(!obs) return {erro:'Detalhe a situação da matrícula.',el:'a_obs'}; return {upd:{observacao:obs}}; }
   const pl=$('e_pl').value, tr=$('e_tr')?.value;
-  if(!pl) return {erro:'Escolha o plano de ação.',el:'e_pl'};
-  if(!tr) return {erro:'Escolha a tratativa.',el:'e_tr'};
+  if(!pl) return {erro:'Escolha o status.',el:'e_pl'};
+  if(!tr) return {erro:`Escolha o que aconteceu em ${pl}.`,el:'e_tr'};
   const det={};
   if(tr==='Outro'){ const o=$('e_trO').value.trim(); if(!o) return {erro:'Descreva a tratativa.',el:'e_trO'}; det.tratativa_outro=o; }
   for(const c of camposAtivos(aid)){ const x=lerCampo(c); if(c.tipo==='lista'&&$('ec_'+c.id).value==='__outro'&&!x) return {erro:`Descreva "${c.rotulo}".`,el:'ec_'+c.id+'_o'};
@@ -3370,6 +3368,7 @@ function esteiraLer(aid){
     if(c.tipo==='valor'&&x!==''&&typeof x!=='number') return {erro:`"${c.rotulo}" precisa ser um valor (ex.: 1.250,00).`,el:'ec_'+c.id};
     if(x!==''&&x!=null) det[c.id]=x; }
   const pz=$('e_pz')?.value; if(pz) det.prazo_cliente=pz;
+  { const pdef=(CFG().planos||[]).find(x=>x.nome===pl), tdef=pdef&&(pdef.trat||[]).find(x=>x.nome===tr); const nx=proxDe(tdef,id=>det[id]); if(nx) det.proximo_passo=nx; }
   if(!obs) return {erro:'Escreva a situação: contextualize o caso.',el:'a_obs'};
   const upd={plano_acao:pl,status_atuacao:tr,observacao:obs,data_agendamento:det.agendamento||null};
   if(aid===6) upd.novo_vencimento=tr==='A VENCER'?(det.vencimento||null):null;
@@ -3380,7 +3379,7 @@ function esteiraLer(aid){
 
 /* ---------- exibição nas tabelas / exportação ---------- */
 function detTxt(r){ const d=r.atuacao_det||{}; const out=[];
-  for(const [k,val] of Object.entries(d)){ if(k==='tratativa_outro'||k==='prazo_cliente'||val===''||val==null) continue; const c=campoDef(k);
+  for(const [k,val] of Object.entries(d)){ if(k==='tratativa_outro'||k==='prazo_cliente'||k==='proximo_passo'||val===''||val==null) continue; const c=campoDef(k);
     const t=c?.tipo==='valor'&&typeof val==='number'?money2(val):c?.tipo==='data'?fdate(val):String(val); out.push([c?.rotulo||k,t]); }
   return out; }
 function stCob(r){
@@ -3388,10 +3387,11 @@ function stCob(r){
   if(!ACOES_ESTEIRA.includes(r.acao_id)&&r.acao_id!==undefined&&!r.plano_acao) return `<b>${esc(r.status_atuacao)}</b>`;
   const pl=r.plano_acao||planoDe(r.status_atuacao)?.nome, d=r.atuacao_det||{}, det=detTxt(r);
   return `${pl?`<span class="mat" style="font-weight:700;color:var(--blue)">${esc(pl)}</span><br>`:''}<b>${esc(r.status_atuacao==='Outro'&&d.tratativa_outro?'Outro: '+d.tratativa_outro:r.status_atuacao)}</b>`
+    +(d.proximo_passo?`<br><span class="mat" style="color:#2c6fb0">➜ ${esc(d.proximo_passo)}</span>`:'')
     +(d.prazo_cliente?`<br><span class="mat">prazo do cliente ${fdate(d.prazo_cliente)}</span> ${vencTag(d.prazo_cliente)}`:'')
     +(det.length?`<br><span class="mat" title="${esc(det.map(x=>x.join(': ')).join(' · '))}">${esc(det.slice(0,3).map(x=>x[1]).join(' · '))}${det.length>3?' …':''}</span>`:'');
 }
-function exportEsteira(r){ const o={'Plano de ação':r.plano_acao||planoDe(r.status_atuacao)?.nome||'','Tratativa':r.status_atuacao==='Outro'?'Outro: '+(r.atuacao_det?.tratativa_outro||''):(r.status_atuacao||''),'Prazo do cliente':r.atuacao_det?.prazo_cliente?fdate(r.atuacao_det.prazo_cliente):''};
+function exportEsteira(r){ const o={'Plano de ação':r.plano_acao||planoDe(r.status_atuacao)?.nome||'','Tratativa':r.status_atuacao==='Outro'?'Outro: '+(r.atuacao_det?.tratativa_outro||''):(r.status_atuacao||''),'Prazo do cliente':r.atuacao_det?.prazo_cliente?fdate(r.atuacao_det.prazo_cliente):'','Próximo passo':r.atuacao_det?.proximo_passo||''};
   for(const c of CFG().campos||[]){ if(c.id==='agendamento'||c.id==='vencimento') continue; const v=r.atuacao_det?.[c.id]; o[c.rotulo]=v==null?'':c.tipo==='data'?fdate(v):v; }
   return o; }
 
@@ -3405,26 +3405,26 @@ function listasHTML(){
     <div class="ed-st ${pub?'on':''}"><span class="dot"></span><div><b>${pub?'Lista espelhada para os executivos':'Lista ainda não espelhada'}</b>
       <span>${pub?`desde ${fdt(pub.atualizado_em)}${pub.atualizado_por?' · '+esc(nomeDeEmail?nomeDeEmail(pub.atualizado_por,''):pub.atualizado_por):''}${mudou?' · <b class="ed-warn">há alterações não espelhadas</b>':''}`:'Na Atuação Saldo os executivos veem só o campo aberto "Situação". Monte a lista aqui e espelhe quando estiver pronta.'}</span></div></div>
     <div class="ed-acts"><button class="btn sec" onclick="edPrevia()">👁 Pré-visualizar</button><button class="btn sec" onclick="edSalvar()">Salvar rascunho</button><button class="btn" onclick="edEspelhar()">⇉ Espelhar para os executivos</button><button class="btn sm sec" onclick="edPadrao()" title="Volta a lista para o modelo inicial">↺ Padrão</button>${pub?`<button class="btn sec" onclick="edRecolher()" title="Volta a mostrar só o campo aberto">Voltar ao campo aberto</button>`:''}</div></div>
-  <div class="subtabs" style="margin-top:14px">${[['planos','Planos e tratativas'],['caixinhas','Caixinhas e opções']].map(([k,l])=>`<button class="${S.edTab===k?'on':''}" onclick="S.edTab='${k}';edRender()">${l}</button>`).join('')}</div>`;
+  <div class="subtabs" style="margin-top:14px">${[['planos','Status e o que aconteceu'],['caixinhas','Caixinhas e opções']].map(([k,l])=>`<button class="${S.edTab===k?'on':''}" onclick="S.edTab='${k}';edRender()">${l}</button>`).join('')}</div>`;
   if(S.edTab==='caixinhas') return top+`<div class="ed-cgrid">${ED.campos.map((c,ci)=>{ const u=usoCampo(c.id); return `<button class="ed-ctile" onclick="edCampo(${ci})"><span class="ic">${{lista:'☰',texto:'✎',data:'📅',valor:'R$',simnao:'✓✗'}[c.tipo]||'•'}</span><b>${esc(c.rotulo)}</b>
-      <span class="mat">${TIPOS_CAMPO.find(t=>t[0]===c.tipo)?.[1]||c.tipo}${c.tipo==='lista'?` · ${(c.opcoes||[]).length} opções`:''}${c.obrig?' · obrigatória':''}</span><span class="ed-uso ${u?'':'zero'}">${u?`usada em ${u}`:'não usada'}</span></button>`; }).join('')}
+      <span class="mat">${TIPOS_CAMPO.find(t=>t[0]===c.tipo)?.[1]||c.tipo}${c.tipo==='lista'?` · ${(c.opcoes||[]).length} opções`:''}${c.obrig?' · obrigatória':''}</span>${c.se?`<span class="ed-se">só se "${esc(ED.campos.find(x=>x.id===c.se.c)?.rotulo||c.se.c)}" = ${esc(c.se.v)}</span>`:''}<span class="ed-uso ${u?'':'zero'}">${u?`usada em ${u}`:'não usada'}</span></button>`; }).join('')}
       <button class="ed-ctile add" onclick="edNovoCampo()"><span class="ic">+</span><b>Nova caixinha</b></button></div>`;
   const p=ED.planos[S.edPl], pi=S.edPl, chipC=(id,acao)=>{ const c=ED.campos.find(x=>x.id===id); return c?`<span class="ed-chip">${esc(c.rotulo)}${acao?`<button onclick="${acao}" title="Tirar">×</button>`:''}</span>`:''; };
   const disp=ED.campos.filter(c=>c.id!=='vencimento'&&!(p.campos||[]).includes(c.id));
-  return top+`<div class="ed-pgrid">${ED.planos.map((x,k)=>`<button class="ed-ptile ${k===pi?'on':''} ${x.inativo?'off':''}" onclick="S.edPl=${k};edRender()"><b>${esc(x.nome)}</b><span>${(x.trat||[]).filter(t=>!t.inativo).length} tratativas${x.inativo?' · inativo':''}</span></button>`).join('')}
-      <button class="ed-ptile add" onclick="edNovoPlano()"><b>+ Plano de ação</b><span>novo grupo</span></button></div>
+  return top+`<div class="ed-pgrid">${ED.planos.map((x,k)=>`<button class="ed-ptile ${k===pi?'on':''} ${x.inativo?'off':''}" onclick="S.edPl=${k};edRender()"><b>${esc(x.nome)}</b><span>${(x.trat||[]).filter(t=>!t.inativo).length} opções${x.inativo?' · inativo':''}</span></button>`).join('')}
+      <button class="ed-ptile add" onclick="edNovoPlano()"><b>+ Status</b><span>novo grupo</span></button></div>
     <div class="card ed-det ${p.inativo?'off':''}">
       <div class="ed-row"><input class="ed-nome" value="${esc(p.nome)}" onchange="ED.planos[${pi}].nome=this.value.trim();edRender()">
         <label class="ed-sw"><input type="checkbox" ${p.inativo?'':'checked'} onchange="ED.planos[${pi}].inativo=!this.checked;edRender()"> ativo</label>
         <button class="btn sm sec" onclick="edMover(${pi},-1)" title="Mover para a esquerda">←</button><button class="btn sm sec" onclick="edMover(${pi},1)" title="Mover para a direita">→</button></div>
-      <div class="ed-lbl">Caixinhas que abrem em todas as tratativas deste plano</div>
+      <div class="ed-lbl">Caixinhas que abrem em todas as opções deste status</div>
       <div class="ed-chips">${(p.campos||[]).map(id=>chipC(id,`edTirar(${pi},'${id}')`)).join('')||'<span class="mat">nenhuma</span>'}
         <select class="ed-add" onchange="if(this.value){edPor(${pi},this.value)}"><option value="">+ caixinha</option>${disp.map(c=>`<option value="${c.id}">${esc(c.rotulo)}</option>`).join('')}</select></div>
-      <div class="ed-lbl" style="margin-top:14px">Tratativas</div>
+      <div class="ed-lbl" style="margin-top:14px">O que aconteceu (opções do status)</div>
       <div class="ed-tlist">${(p.trat||[]).map((t,ti)=>`<div class="ed-t ${t.inativo?'off':''}" onclick="edTrat(${pi},${ti})">
           <div class="nm">${esc(t.nome)}${t.so&&t.so.length?' <span class="mat">· só Base de Cobrança</span>':''}</div>
           <span class="ed-ef ef-${(t.ef||'em').split(' ')[0].toLowerCase()}">${esc(t.ef||'Em atuação')}</span>
-          <div class="ed-chips sm">${(t.campos||[]).map(id=>chipC(id)).join('')}</div><span class="ed-go">editar ›</span></div>`).join('')}</div>
+          <div class="ed-chips sm">${(t.campos||[]).map(id=>chipC(id)).join('')}</div>${t.prox?`<div class="ed-prox">➜ ${esc(typeof t.prox==='string'?t.prox:t.prox.map(r=>r.se?`${ED.campos.find(x=>x.id===r.se.c)?.rotulo||r.se.c} ${r.se.v} → ${r.p}`:`senão → ${r.p}`).join(' · '))}</div>`:''}<span class="ed-go">editar ›</span></div>`).join('')}</div>
       <button class="btn sm sec" style="margin-top:10px" onclick="edNovaTrat(${pi})">+ Tratativa</button></div>`;
 }
 function edRender(){ const y=scrollY; render(); scrollTo(0,y); }
@@ -3441,6 +3441,7 @@ function edTrat(pi,ti,novo){
   <div class="mb"><div class="fgrid">
     <div class="fld full"><label>Nome da tratativa</label><input id="et_n" value="${esc(t.nome)}" ${t.nome==='A VENCER'?'disabled':''}></div>
     <div class="fld"><label>Conta como (status geral)</label><select id="et_ef">${EF_OPTS.map(([v,l])=>`<option value="${v}" ${(t.ef||'')===v?'selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="fld full"><label>Próximo passo</label>${Array.isArray(t.prox)?`<div class="help" style="margin:0">${t.prox.map(r=>r.se?`Se "${esc(ED.campos.find(x=>x.id===r.se.c)?.rotulo||r.se.c)}" = ${esc(r.se.v)} → <b>${esc(r.p)}</b>`:`Senão → <b>${esc(r.p)}</b>`).join('<br>')}</div><input id="et_px" type="hidden" value="__regras">`:`<input id="et_px" value="${esc(t.prox||'')}" placeholder="Ex.: Diagnóstico (opcional)">`}</div>
     <div class="fld"><label>Situação</label><select id="et_at"><option value="1">Ativa</option><option value="0" ${t.inativo?'selected':''}>Inativa (não aparece mais)</option></select></div>
     <div class="fld full"><label>Caixinhas a mais nesta tratativa</label><div class="est-chk">${ED.campos.filter(c=>c.id!=='vencimento'&&!pc.includes(c.id)).map(c=>`<label><input type="checkbox" class="et_c" value="${c.id}" ${(t.campos||[]).includes(c.id)?'checked':''}> ${esc(c.rotulo)}</label>`).join('')}</div>
       ${pc.length?`<span class="help">Já abrem pelo plano: ${pc.map(id=>esc(ED.campos.find(c=>c.id===id)?.rotulo||id)).join(', ')}.</span>`:''}</div></div></div>
@@ -3449,6 +3450,7 @@ function edTrat(pi,ti,novo){
 function edTratFechar(pi,ti,novo){ if(novo&&!ED.planos[pi].trat[ti].nome) ED.planos[pi].trat.splice(ti,1); closeModal(); edRender(); }
 function edTratOk(pi,ti){ const t=ED.planos[pi].trat[ti], n=$('et_n').value.trim(); if(!n) return toast('Dê um nome à tratativa.',true);
   if(ED.planos[pi].trat.some((x,k)=>k!==ti&&x.nome===n)) return toast('Já existe essa tratativa neste plano.',true);
+  const px=$('et_px')?.value; if(px!=='__regras') t.prox=(px||'').trim()||undefined;
   t.nome=n; t.ef=$('et_ef').value||undefined; t.inativo=$('et_at').value==='0'||undefined; t.campos=[...document.querySelectorAll('.et_c:checked')].map(x=>x.value); closeModal(); edRender(); }
 function edTratExcluir(pi,ti){ const t=ED.planos[pi].trat[ti], uso=S.acao.filter(r=>ACOES_ESTEIRA.includes(r.acao_id)&&r.status_atuacao===t.nome).length;
   if(uso){ if(!confirm(`"${t.nome}" já tem ${uso} atuação(ões). Ela será só desativada (as atuações antigas continuam aparecendo). Ok?`)) return; t.inativo=true; }
@@ -3462,12 +3464,16 @@ function edCampo(ci,novo){
     <div class="fld"><label>Tipo</label><select id="ec_t" ${c.fixo?'disabled':''} onchange="$('ec_oW').style.display=this.value==='lista'?'':'none'">${TIPOS_CAMPO.map(([v,l])=>`<option value="${v}" ${c.tipo===v?'selected':''}>${l}</option>`).join('')}</select></div>
     <div class="fld"><label>Preenchimento</label><select id="ec_o" ${c.fixo?'disabled':''}><option value="0">Opcional</option><option value="1" ${c.obrig?'selected':''}>Obrigatório</option></select></div>
     <div class="fld full" id="ec_oW" style="display:${c.tipo==='lista'?'':'none'}"><label>Opções da lista (uma por linha)</label><textarea id="ec_l" rows="8">${esc((c.opcoes||[]).join('\n'))}</textarea><span class="help">"Outro (descrever)" entra sozinho no fim da lista.</span></div>
+    ${c.fixo?'':`<div class="fld full"><label>Aparece só quando (menu de contexto)</label><div style="display:grid;grid-template-columns:1fr 140px;gap:8px">
+      <select id="ec_sc"><option value="">Sempre aparece</option>${ED.campos.filter(x=>x.id!==c.id&&(x.tipo==='simnao'||x.tipo==='lista')).map(x=>`<option value="${x.id}" ${c.se?.c===x.id?'selected':''}>${esc(x.rotulo)}</option>`).join('')}</select>
+      <input id="ec_sv" value="${esc(c.se?.v||'')}" placeholder="for igual a (ex.: Não)"></div><span class="help">Ex.: "Reagendada para" só aparece quando "A O.S. foi realizada?" = Não.</span></div>`}
     ${c.fixo?`<p class="help full">${c.id==='agendamento'?'Grava na Data de agendamento (gráficos de pagamento agendado).':'Grava a data de vencimento do A VENCER.'}</p>`:''}</div></div>
   <div class="mf"><button class="btn sec" onclick="edCampoFechar(${ci},${!!novo})">Cancelar</button><button class="btn" onclick="edCampoOk(${ci})">OK</button></div></div>`);
 }
 function edCampoFechar(ci,novo){ if(novo&&!ED.campos[ci].rotulo) ED.campos.splice(ci,1); closeModal(); edRender(); }
 function edCampoOk(ci){ const c=ED.campos[ci], r=$('ec_r').value.trim(); if(!r) return toast('Dê um nome à caixinha.',true);
-  c.rotulo=r; if(!c.fixo){ c.tipo=$('ec_t').value; c.obrig=$('ec_o').value==='1'||undefined; }
+  c.rotulo=r; if(!c.fixo){ c.tipo=$('ec_t').value; c.obrig=$('ec_o').value==='1'||undefined; const sc=$('ec_sc').value, sv=$('ec_sv').value.trim();
+    if(sc&&!sv) return toast('Informe o valor da condição (ex.: Sim ou Não).',true); c.se=sc?{c:sc,v:sv}:undefined; }
   if(c.tipo==='lista'){ c.opcoes=$('ec_l').value.split('\n').map(x=>x.trim()).filter(Boolean); if(!c.opcoes.length) return toast('Coloque pelo menos uma opção.',true); }
   closeModal(); edRender(); }
 function edValida(){
@@ -3513,7 +3519,7 @@ function edPrevia(){
 function edPreviaFechar(){ S.cobPrev=null; closeModal(); }
 /* histórico legível */
 function histVal(campo,v){ if(v==null||v==='') return '—'; if(campo!=='atuacao_det') return v;
-  try{ const d=JSON.parse(v); return Object.entries(d).map(([k,x])=>{ const c=campoDef(k); const l=k==='prazo_cliente'?'Prazo do cliente':k==='tratativa_outro'?'Tratativa (outro)':(c?.rotulo||k);
+  try{ const d=JSON.parse(v); return Object.entries(d).map(([k,x])=>{ const c=campoDef(k); const l=k==='prazo_cliente'?'Prazo do cliente':k==='proximo_passo'?'Próximo passo':k==='tratativa_outro'?'Tratativa (outro)':(c?.rotulo||k);
     return l+': '+(c?.tipo==='valor'&&typeof x==='number'?money2(x):(c?.tipo==='data'||k==='prazo_cliente')?fdate(x):x); }).join(' · ')||'—'; }catch(_){ return v; } }
 const HIST_ROT={plano_acao:'plano de ação',atuacao_det:'informações da tratativa',status_atuacao:'status de atuação / tratativa',observacao:'situação / observação'};
 </script>
@@ -3884,7 +3890,7 @@ function concluida(a){ const t=a.tipo;
   if(t==='ced') return a.status==='Resolvido'||a.status==='Encerrado';
   if(t===3||t===4||t===5) return !!a.decidiu;
   const st=a.status||'';   // só o que ESTA atuação registrou (uma observação numa matrícula já resolvida é acompanhamento)
-  if(t===7&&typeof efeitoCob==='function'&&efeitoCob(st)) return true;
+  if(t===7&&typeof tratDef==='function'&&tratDef(st,a.plano)){ const ef=efeitoCob(st,a.plano); return !!ef&&EF_CONC.has(ef); }
   return RX_CONC.test(st); }
 const soma = L => L.reduce((s,a)=>s+qtd(a),0);
 function extEventos(X){ return (X||[]).map(x=>({tipo:'ext:'+x.origem,matricula:x.matricula||0,cliente:x.detalhe||'',dono:x.executivo,por:x.executivo,email:null,em:new Date(x.data),campos:[x.origem+(x.identificador?' · '+x.identificador:'')],status:null,obs:x.detalhe||null,q:+x.quantidade||1})); }
