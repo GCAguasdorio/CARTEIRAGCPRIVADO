@@ -476,6 +476,16 @@ body.ap-aberto{overflow:hidden}
 .opt-box{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer}.opt-box:has(input:checked){border-color:#5E8FCB;background:#f2f6fb}
 .peso-res{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:center;background:#f2f6fb;border:1px solid #dbe5f1;border-radius:12px;padding:12px 16px;margin:0 0 14px}
 .peso-res span{display:block;font-size:11px;color:#5b6b7f;text-transform:uppercase;letter-spacing:.04em;font-weight:700}.peso-res b{font-size:20px;color:#0f2b4a}.peso-res em{display:block;font-size:11px;color:#b26a00;font-style:normal}
+.role-switch .lupa-btn{margin-left:auto}
+.role-switch .lupa-btn+.sair{margin-left:0}
+.lupa .mh{align-items:center}.lupa-in{flex:1;display:flex;align-items:center;gap:8px;background:#eef3fa;border:1px solid #d5e1f0;border-radius:12px;padding:0 12px}
+.lupa-in svg{width:18px;height:18px;color:#5b6b7f}.lupa-in input{flex:1;border:0;background:transparent;padding:11px 0;font-size:16px;outline:none}
+.lp-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.lp-mat{font-size:19px;font-weight:800;color:#0f2b4a}.lp-tags{display:flex;gap:6px;flex-wrap:wrap}
+.lp-badge{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:#eef1f5;color:#5b6b7f}
+.lp-badge.blue{background:#e3eefb;color:#2c6fb0}.lp-badge.bad{background:#fde8ea;color:#b8484f}.lp-badge.warn{background:#fff1dc;color:#a8650a}.lp-badge.ok{background:#e3f5ec;color:#23824f}
+.lp-sec{padding:12px 0;border-bottom:1px solid #eef1f5}.lp-h{font-weight:800;color:#0f2b4a;margin-bottom:6px;display:flex;gap:8px;align-items:center}.lp-h small{color:#8794a6;font-weight:600}
+.lp-tb td,.lp-tb th{padding:6px 8px;font-size:12.5px}.lp-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.lp-kv div{background:#f5f8fc;border-radius:10px;padding:8px 10px}.lp-kv span{display:block;font-size:11px;color:#6b7684}.lp-kv b{font-size:14px}
 </style>
 </head>
 <body>
@@ -792,6 +802,7 @@ const ICONS={
   aprov:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
   gestao:'<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4 3 9 3s9-1.34 9-3"/>',
   gerencial:'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
+  lupa:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   sair:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>'
 };
 const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>`;
@@ -803,7 +814,7 @@ function render(){
   $('viewAs').innerHTML = S.gestao ? `Ver como: <select onchange="setVer(this.value)" title="Ver como">
       <option value="">Visão geral · todos</option>${execList().map(e=>`<option ${S.ver===e?'selected':''}>${esc(e)}</option>`).join('')}</select>` : '';
   $('nav').innerHTML = tabsDef().map(([k,l,b])=>`<button class="${S.tab===k?'on':''}" onclick="go('${k}')">${ico(k)}${l}${b?`<span class="badge">${b}</span>`:''}</button>`).join('')
-    + `<button class="sair" onclick="logout()">${ico('sair')}Sair</button>`;
+    + `${S.soPlr?'':`<button class="lupa-btn" onclick="lupaAbrir()" title="Consultar qualquer matrícula em todas as bases">${ico('lupa')}Consultar matrícula</button>`}<button class="sair" onclick="logout()">${ico('sair')}Sair</button>`;
   renderHero();
   const v={ctl:viewCtl,sla:viewSla,gerencial:viewGerencial,acao:viewAcao,carteira:viewCarteira,recup:viewRecup,cedoc:viewCedoc,cadpes:viewCadPes,plr:viewPlr,aprov:viewAprov,gestao:viewGestao}[S.tab];
   $('main').innerHTML = v();
@@ -2730,13 +2741,14 @@ function ctlHTML(){
   <div class="card" style="margin-top:18px"><h3>Por ação</h3><div class="hbars">${Object.entries(porAcao).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`<div class="hb" style="cursor:default"><span class="hl">${esc(nomeTipoCtl(k))}</span><span class="ht"><i style="width:${n/L.length*100}%;background:${AZ.medio}"></i></span><span class="hv"><b>${int(n)}</b> · ${pct(n/L.length,0)}</span></div>`).join('')}</div></div>`;
 }
 function ctlDet(e){
-  const L=ctlFiltrados().filter(a=>a.por===e).sort((a,b)=>b.em-a.em);
+  const L=completaCtl(ctlFiltrados().filter(a=>a.por===e)).sort((a,b)=>b.em-a.em);
   modal(`<div class="modal lg"><div class="mh">${av(e,44)}<div><h3>${esc(e)}</h3><p>${int(L.length)} atuações${S.ctl.de||S.ctl.ate?` · ${S.ctl.de?fdate(S.ctl.de):'início'} a ${S.ctl.ate?fdate(S.ctl.ate):'hoje'}`:' até hoje'}</p></div><button class="x" onclick="closeModal()">×</button></div>
     <div class="mb"><div class="scroll" style="max-height:60vh"><table><thead><tr><th>Data / hora</th><th>Ação</th><th>Matrícula / cliente</th><th>O que registrou</th><th>Observação</th></tr></thead><tbody>
     ${L.map(a=>`<tr><td class="num">${fdt(a.em.toISOString())}</td><td>${esc(nomeTipoCtl(a.tipo))}</td><td><span class="cli">${esc(a.cliente)}</span><span class="mat">${a.matricula}</span></td><td class="wrap-c">${esc(a.campos.join(' · ')||a.status||'')}</td><td class="wrap-c">${esc((a.obs||'').slice(0,160))}</td></tr>`).join('')}</tbody></table></div></div></div>`);
 }
-function exportCtl(){
+async function exportCtl(){
   const L=ctlFiltrados(); if(!L.length) return toast('Nenhuma atuação no período.',true);
+  toast('Montando o relatório…'); await garanteBaseAll(); completaCtl(L);
   const wb=XLSX.utils.book_new(), col=(ws,w)=>ws['!cols']=w.map(x=>({wch:x}));
   const det=L.map(a=>({Data:diaBR(a.em),Hora:`${pad2(a.em.getHours())}:${pad2(a.em.getMinutes())}`,Semana:chavePer(a.em,'sem')[1],Mês:chavePer(a.em,'mes')[1],Executivo:a.por,'Executivo da carteira':a.dono,Ação:nomeTipoCtl(a.tipo),Matrícula:a.matricula,Cliente:a.cliente,'Status registrado':a.status||'','O que registrou':a.campos.join(' · '),Observação:a.obs||''}));
   for(const [per,nome] of [['dia','Diário'],['sem','Semanal'],['mes','Mensal']]){
@@ -4275,6 +4287,79 @@ function plrReExec(){ const b=$('plrGest'); if(!b||!S.pvD) return; const y=scrol
 async function plrIsentar(ind,e){ if(!S.gestao) return; const L=new Set(S.pv.isentos[ind]||[]); const tem=L.has(e);
   if(!confirm(tem?`Tirar a isenção de ${e}?`:`Isentar ${e} desta meta (ex.: nova na carteira)? A pessoa sai do cálculo de quem precisa acelerar.`)) return;
   tem?L.delete(e):L.add(e); S.pv.isentos[ind]=[...L]; await salvarPlrVisao(); plrReExec(); }
+</script>
+<script>
+/* =====================================================================
+   LUPA · Consultar matrícula: tudo o que a Carteira Viva tem dessa matrícula
+   (carteira, ações atuais e ciclos zerados, histórico, saldo, faturamento,
+    arrecadação, consumo, recuperação de cortados, CEDOC, observações,
+    atividades externas). Executivo vê só o que é dele (regras do Supabase).
+   ===================================================================== */
+function lupaAbrir(pre){
+  modal(`<div class="modal lg lupa"><div class="mh"><div style="flex:1"><form onsubmit="event.preventDefault();lupaBuscar()" style="display:flex;gap:10px;align-items:center">
+      <div class="lupa-in">${ico('lupa')}<input id="lp_q" inputmode="numeric" autocomplete="off" placeholder="Digite a matrícula" value="${esc(pre||S.lupaUlt||'')}"></div>
+      <button class="btn" type="submit">Consultar</button></form></div><button class="x" onclick="closeModal()">×</button></div>
+    <div class="mb" id="lp_res" style="min-height:120px"><p class="mat">Busca a matrícula em todas as bases da Carteira Viva: carteira, ações (inclusive ciclos já zerados), saldo, faturamento, arrecadação, consumo, recuperação de cortados, CEDOC e atividades externas.</p></div></div>`);
+  setTimeout(()=>{ const i=$('lp_q'); i&&i.focus(); i&&i.select(); if(pre) lupaBuscar(); },30);
+}
+async function lupaBuscar(){
+  const q=($('lp_q').value||'').replace(/\D/g,''); if(!q) return toast('Digite a matrícula.',true); S.lupaUlt=q;
+  const box=$('lp_res'); box.innerHTML='<div class="loading"><div class="spin"></div>Consultando todas as bases…</div>';
+  const m=+q, sel=(t,c='*',ord)=>{ let x=sb.from(t).select(c).eq('matricula',m); if(ord) x=x.order(ord,{ascending:false}); return x.limit(500).then(r=>r.data||[],()=>[]); };
+  const [base,hist,ab,ah,arq,sal,fat,arr,con,rec,ced,obs,ext]=await Promise.all([
+    sel('carteira_base'), sel('carteira_hist','*','competencia'), sel('acao_base'), sel('acao_historico','*','em'), sel('acao_arquivo','*','arquivado_em'),
+    sel('saldo_contas'), sel('cart_faturamento','*','competencia'), sel('cart_arrecadacao','*','competencia'), sel('cart_consumo','*','competencia'),
+    sel('recuperacoes','*','criado_em'), sel('cedoc','*','criado_em'), sel('carteira_obs'), sel('controle_externo','*','data')]);
+  if(!$('lp_res')) return;
+  const b=base[0]||hist[0]||ab[0]||sal[0]||ced[0]||rec[0]||arq[0]||null;
+  const nada=!b&&!fat.length&&!arr.length&&!con.length&&!ext.length&&!ah.length;
+  if(nada){ box.innerHTML=`<div class="empty"><b>Matrícula ${esc(q)} não encontrada</b>Ela não aparece em nenhuma base da Carteira Viva${S.gestao?'':' que você tem acesso'}.</div>`; return; }
+  const nmA=id=>NOME_ACAO_L[id]||NOME_ACAO[id]||('Ação '+id);
+  const badge=(t,k)=>`<span class="lp-badge ${k||''}">${t}</span>`;
+  const sec=(t,n,html,vazio)=>`<div class="lp-sec"><div class="lp-h">${t}${n!=null?` <small>${n}</small>`:''}</div>${html||`<p class="mat" style="margin:2px 0 0">${vazio||'Sem registro.'}</p>`}</div>`;
+  const tab=(cols,rows)=>rows.length?`<div class="scroll"><table class="lp-tb"><thead><tr>${cols.map(c=>`<th class="${c[2]||''}">${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${cols.map(c=>`<td class="${c[2]||''}">${c[1](r)??'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'';
+  const stAt=r=>r.acao_id===1?(r.status||''):r.acao_id===7?(typeof st7==='function'?st7(r):(r.status_atuacao||'')):(r.status_atuacao||r.status||'');
+  const valA=r=>+r.valor||+r.saldo_vencido||0;
+  // cabeçalho
+  const acoesAt=[...new Set(ab.map(r=>r.acao_id))].sort();
+  let h=`<div class="lp-top"><div><div class="lp-mat">${esc(q)} · ${esc(b?.cliente||'—')}</div>
+      <div class="mat">${[b?.executivo,b?.utilizacao,b?.carteira,b?.curva?'Curva '+b.curva:'',b?.bairro,b?.regiao].filter(Boolean).map(esc).join(' · ')}</div></div>
+    <div class="lp-tags">${b?.sit_ligacao?badge(esc(b.sit_ligacao),b.sit_ligacao==='Cortada'?'bad':''):''}${acoesAt.length?badge(`${acoesAt.length} ação(ões) em andamento`,'blue'):badge('Fora das ações atuais')}${sal[0]?badge('Saldo vencido '+money(sal[0].saldo_vencido),'warn'):''}${!base.length&&b?badge('Fora da carteira atual'):''}</div></div>`;
+  // ações atuais
+  h+=sec('Plano de atuação · ações atuais',ab.length,tab([['Ação',r=>`<b>${esc(nmA(r.acao_id))}</b>`],['Executivo',r=>esc(r.executivo||'')],['Situação',r=>esc(stAt(r)||'Sem atuação')],['Valor',r=>valA(r)?money(valA(r)):'—','r'],['Observação',r=>`<span class="wrap-c">${esc((r.observacao||'').slice(0,180))}</span>`],['Atualizado',r=>r.atualizado_em?fdt(r.atualizado_em):'—']],ab),'Não está em nenhuma ação atual.');
+  // histórico de atuações
+  const g=new Map(); ah.forEach(x=>{ const k=`${x.acao_id}|${x.por||''}|${String(x.em).slice(0,19)}`; const a=g.get(k)||{acao_id:x.acao_id,por:x.por,em:x.em,c:[],arq:x.arquivado_lote}; a.c.push(`${CAMPO_L?.[x.campo]||x.campo}: ${x.para??'—'}`); g.set(k,a); });
+  const H=[...g.values()].sort((a,b)=>String(b.em).localeCompare(String(a.em)));
+  h+=sec('Histórico de atuações',H.length,tab([['Data',a=>fdt(a.em)],['Ação',a=>esc(nmA(a.acao_id))+(a.arq?' <span class="mat">(ciclo zerado)</span>':'')],['Quem',a=>esc(nomeDeEmail(a.por,''))],['O que registrou',a=>`<span class="wrap-c">${esc(a.c.join(' · ').slice(0,260))}</span>`]],H.slice(0,80)),'Nenhuma atuação registrada.');
+  // ciclos zerados
+  if(arq.length) h+=sec('Ações em ciclos anteriores (bases zeradas)',arq.length,tab([['Ação',r=>esc(nmA(r.acao_id))],['Executivo',r=>esc(r.executivo||'')],['Situação final',r=>esc(stAt({...(r.dados||{}),acao_id:r.acao_id})||'—')],['Observação',r=>`<span class="wrap-c">${esc(((r.dados||{}).observacao||'').slice(0,160))}</span>`],['Zerada em',r=>fdt(r.arquivado_em)]],arq));
+  // saldo
+  if(sal.length){ const s=sal[0]; h+=sec('Saldo de contas',null,`<div class="lp-kv">${[['Saldo vencido',money(s.saldo_vencido)],['Notas vencidas',int(s.notas_vencidas||0)],['Vencimento mais antigo',s.venc_mais_antigo?fdate(s.venc_mais_antigo):'—'],['Aging',s.aging||s.faixa||'—'],['Pagou no mês',s.pagou_mes||'—'],['Base de',s.data_base?fdate(s.data_base):'—']].map(([k,v])=>`<div><span>${k}</span><b>${esc(String(v))}</b></div>`).join('')}</div>`); }
+  // faturamento / arrecadação / consumo
+  h+=sec('Faturamento',fat.length,tab([['Mês',r=>compLbl(r.competencia)],['Faturado',r=>money(r.faturamento),'r'],['Vencimento',r=>r.vencimento?fdate(r.vencimento):'—'],['Status',r=>esc(r.status||'')]],fat.slice(0,24)),'Sem faturamento nas bases importadas.');
+  const totArr=arr.reduce((s,r)=>s+(+r.valor||0),0);
+  h+=sec(`Arrecadação ${arr.length?badge(`${arr.length} pagamento(s) · ${money(totArr)}`,'ok'):''}`,null,tab([['Mês',r=>compLbl(r.competencia)],['Valor pago',r=>money(r.valor),'r'],['Data do pagamento',r=>r.data_pgto?fdate(r.data_pgto):'—'],['Vencimento',r=>r.data_venc?fdate(r.data_venc):'—']],arr.slice(0,36)),'Nenhum pagamento nas bases de arrecadação importadas.');
+  h+=sec('Consumo estratégico',con.length,tab([['Mês',r=>compLbl(r.competencia)],['Variação',r=>r.variacao!=null?pct(+r.variacao>1||+r.variacao<-1?+r.variacao/100:+r.variacao,1):'—','r'],['Δ faturamento',r=>r.delta!=null?money(r.delta):'—','r'],['Prioridade',r=>r.prioridade?badge(esc(r.prioridade),'bad'):'—'],['Ocorrência',r=>esc(r.ocorrencia||'')],['Status',r=>esc(r.status||'')]],con.slice(0,24)),'Sem registro no consumo estratégico.');
+  // recuperação, cedoc, obs, externas
+  if(rec.length) h+=sec('Recuperação de cortados',rec.length,tab([['Pedido',r=>fdt(r.criado_em)],['Pagamento',r=>esc(r.tipo_pagamento||'')],['Saldo c/ desconto',r=>money(r.saldo_desconto),'r'],['Status',r=>esc(r.status||'')],['Religação',r=>r.data_religacao?fdate(r.data_religacao):'—']],rec));
+  if(ced.length) h+=sec('CEDOC',ced.length,tab([['PRT',r=>esc(r.prt||'')],['Recebido',r=>r.recebido_em?fdate(r.recebido_em):'—'],['Resumo',r=>`<span class="wrap-c">${esc((r.resumo||'').slice(0,160))}</span>`],['Status',r=>esc(r.status||'')]],ced));
+  if(obs.length&&obs[0].observacao) h+=sec('Observação da carteira',null,`<div class="msg info" style="margin:0">${esc(obs[0].observacao)}<br><span class="mat">${esc(nomeDeEmail(obs[0].atualizado_por,''))} · ${fdt(obs[0].atualizado_em)}</span></div>`);
+  if(ext.length) h+=sec('Atividades externas (SCAE / Painel de Vencidos)',ext.length,tab([['Data',r=>fdt(r.data)],['Origem',r=>esc(r.origem)],['Executivo',r=>esc(r.executivo||'')],['Identificador',r=>esc(String(r.identificador||'').replace(/^SOL:/,'Solicitação '))],['Detalhe',r=>esc(r.detalhe||'')]],ext.slice(0,50)));
+  box.innerHTML=h;
+}
+/* preenche cliente e executivo da carteira quando a matrícula já saiu da base da ação */
+async function garanteBaseAll(){
+  if(S.baseAll) return;
+  try{ const b=await fetchAll(()=>sb.from('carteira_base').select('matricula,cliente,executivo').order('matricula')); S.baseAll=Object.fromEntries(b.map(r=>[String(r.matricula),r])); }catch(_){ S.baseAll={}; }
+  try{ const a=await fetchAll(()=>sb.from('acao_arquivo').select('matricula,cliente,executivo').order('id')); a.forEach(r=>{ const k=String(r.matricula); if(!S.baseAll[k]) S.baseAll[k]={...r,_arq:1}; }); }catch(_){}
+}
+function infoMat(m){
+  const k=String(m); const b=(S.baseAll||{})[k]||(S.cart.base||{})[k]||(S.cart.base||{})[m];
+  const a=(S.acao||[]).find(x=>String(x.matricula)===k&&x.cliente), s=typeof saldoMat==='function'?(saldoMat(m)||saldoMat(k)):null;
+  const c=(S.cedoc||[]).find(x=>String(x.matricula)===k), r=(S.recup||[]).find(x=>String(x.matricula)===k);
+  return {cliente:a?.cliente||b?.cliente||s?.cliente||c?.cliente||r?.cliente||'', executivo:(b&&!b._arq?b.executivo:'')||a?.executivo||s?.executivo||b?.executivo||c?.executivo||r?.executivo||''};
+}
+function completaCtl(L){ L.forEach(a=>{ if(!a.matricula||(a.cliente&&a.dono)) return; const i=infoMat(a.matricula); if(!a.cliente) a.cliente=i.cliente; if(!a.dono) a.dono=i.executivo; }); return L; }
 </script>
 <script>
 /* =====================================================================
