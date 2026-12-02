@@ -473,6 +473,7 @@ body.ap-aberto{overflow:hidden}
 .meta-alvo{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;background:#f2f6fb;border:1px solid #dbe5f1;border-radius:12px;padding:10px 14px;margin:0 0 12px}
 .meta-alvo span{font-size:12px;color:#5b6b7f;text-transform:uppercase;letter-spacing:.04em;font-weight:700}.meta-alvo b{font-size:16px;color:#0f2b4a}
 .meta-alvo select,.meta-alvo input{padding:6px 8px;border:1px solid var(--line);border-radius:8px}
+.opt-box{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer}.opt-box:has(input:checked){border-color:#5E8FCB;background:#f2f6fb}
 </style>
 </head>
 <body>
@@ -2523,6 +2524,50 @@ function barrasStatus(rows,campo){
       <div style="height:10px;background:var(--water-soft);border-radius:99px;overflow:hidden"><i style="display:block;height:100%;width:${(n/mx*100).toFixed(0)}%;background:${k==='Sem atuação'||k==='Não iniciado'?'#0E2E4A':POSITIVOS.includes(k)||k==='PAGO'||k==='FATURA ANTECIPADA'||/^Pago|Pagamento agendado/.test(k)?'#1C7EBE':'#8FC3E6'};border-radius:99px"></i></div>
       <b style="text-align:right">${n}</b></div>`).join('');
 }
+/* ---------- matrículas que se repetem entre as ações ---------- */
+function repetidasDados(B){
+  const mp={}; B.forEach(([id,,rows])=>rows.forEach(r=>{ const m=String(r.matricula); (mp[m]=mp[m]||{ids:new Set(),r:{}}); mp[m].ids.add(id); mp[m].r[id]=r; }));
+  const todas=Object.keys(mp), rep=todas.filter(m=>mp[m].ids.size>1);
+  return {mp,todas,rep};
+}
+function repetidasHTML(B){
+  if(B.length<2) return '';
+  const {mp,todas,rep}=repetidasDados(B); const ids=B.map(b=>b[0]);
+  const porQtd={}; rep.forEach(m=>{ const k=mp[m].ids.size; porQtd[k]=(porQtd[k]||0)+1; });
+  const combos={}; rep.forEach(m=>{ const k=[...mp[m].ids].sort((a,b)=>a-b).join('+'); combos[k]=(combos[k]||0)+1; });
+  const topC=Object.entries(combos).sort((a,b)=>b[1]-a[1]).slice(0,8), mxC=Math.max(1,...topC.map(x=>x[1]));
+  const naAcao=id=>B.find(b=>b[0]===id)[2].map(r=>String(r.matricula)), emOutra=id=>[...new Set(naAcao(id))].filter(m=>mp[m].ids.size>1).length;
+  const par=(a,b)=>rep.filter(m=>mp[m].ids.has(a)&&mp[m].ids.has(b)).length;
+  const nm=id=>NOME_ACAO_CTL[id]||NOME_ACAO[id];
+  return `<div class="card" style="margin-top:18px">
+    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start"><div><h2 style="margin:0">Matrículas que se repetem nas ações</h2>
+      <p class="sub" style="margin:4px 0 0">Mesma matrícula em mais de uma base de atuação${execFoco()?` · ${esc(execFoco())}`:' · time todo'}</p></div>
+      ${rep.length?`<button class="btn sm sec" onclick="exportRepetidas()">⬇ Exportar lista</button>`:''}</div>
+    <div class="kpis" style="grid-template-columns:repeat(4,1fr);margin-top:14px">
+      <div class="k c1"><div class="l">Matrículas distintas</div><div class="v">${int(todas.length)}</div><div class="s">somando todas as ações</div></div>
+      <div class="k c4"><div class="l">Em mais de uma ação</div><div class="v">${int(rep.length)}</div><div class="s">${pct(todas.length?rep.length/todas.length:0,1)} das matrículas</div></div>
+      <div class="k c2"><div class="l">Em 2 ações</div><div class="v">${int(porQtd[2]||0)}</div><div class="s">matrículas</div></div>
+      <div class="k c3"><div class="l">Em 3 ou mais</div><div class="v">${int(rep.length-(porQtd[2]||0))}</div><div class="s">${Object.entries(porQtd).filter(([k])=>k>2).map(([k,n])=>`${k} ações: ${n}`).join(' · ')||'nenhuma'}</div></div></div>
+    ${rep.length?`<div class="grid2" style="gap:24px;margin-top:16px">
+      <div><div class="ed-lbl" style="margin-top:0">Por ação · quantas também estão em outra</div>
+        <table class="ex-tb"><thead><tr><th>Ação</th><th class="r">Matrículas</th><th class="r">Também em outra</th><th class="r">%</th></tr></thead><tbody>
+        ${ids.map(id=>{ const n=new Set(naAcao(id)).size, o=emOutra(id); return `<tr><td>${esc(nm(id))}</td><td class="r">${int(n)}</td><td class="r"><b>${int(o)}</b></td><td class="r">${pct(n?o/n:0,0)}</td></tr>`; }).join('')}</tbody></table>
+        <div class="ed-lbl">Cruzamento entre as ações</div>
+        <div class="scroll"><table class="ex-tb rep-mx"><thead><tr><th></th>${ids.map(id=>`<th class="r" title="${esc(nm(id))}">${esc(NOME_ACAO[id])}</th>`).join('')}</tr></thead><tbody>
+        ${ids.map(a=>`<tr><td><b>${esc(NOME_ACAO[a])}</b></td>${ids.map(b=>{ if(a===b) return '<td class="r mat">—</td>'; const v=par(a,b); return `<td class="r" style="${v?`background:rgba(94,143,203,${Math.min(.55,.08+v/Math.max(1,rep.length)*1.2)});font-weight:700`:'color:#b0b8c4'}">${v?int(v):'0'}</td>`; }).join('')}</tr>`).join('')}</tbody></table></div></div>
+      <div><div class="ed-lbl" style="margin-top:0">Combinações mais comuns</div>
+        ${topC.map(([k,n])=>`<div style="margin-bottom:9px"><div style="display:flex;justify-content:space-between;font-size:13px"><span>${k.split('+').map(id=>esc(NOME_ACAO[id])).join(' + ')}</span><b>${int(n)}</b></div><div class="pbar" style="height:9px"><i style="width:${Math.round(n/mxC*100)}%"></i></div></div>`).join('')}
+        <p class="mat" style="margin-top:10px">Cada matrícula conta uma vez por ação, mesmo que tenha mais de uma fatura na base. A lista exportada traz cada matrícula repetida com o executivo e em quais ações ela está.</p></div></div>`:'<div class="msg ok" style="margin-top:12px">Nenhuma matrícula aparece em mais de uma ação.</div>'}
+  </div>`;
+}
+function exportRepetidas(){
+  const B=[1,2,3,4,5,6,7].map(id=>[id,'',acaoDe(id)]).filter(b=>b[2].length);
+  const {mp,rep}=repetidasDados(B);
+  const linhas=rep.map(m=>{ const x=mp[m], ids=[...x.ids].sort((a,b)=>a-b), r=x.r[ids[0]];
+    const o={'Matrícula':m,'Cliente':r.cliente||r.nome_cliente||'','Executivo':r.executivo||'','Qtd. de ações':ids.length,'Ações':ids.map(id=>NOME_ACAO_CTL[id]||NOME_ACAO[id]).join(' + ')};
+    [1,2,3,4,5,6,7].forEach(id=>o[NOME_ACAO_CTL[id]||NOME_ACAO[id]]=x.ids.has(id)?'Sim':''); return o; }).sort((a,b)=>b['Qtd. de ações']-a['Qtd. de ações']||String(a.Executivo).localeCompare(b.Executivo));
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(linhas),'Repetidas'); XLSX.writeFile(wb,`Matriculas_repetidas_nas_acoes_${execFoco()||'todos'}_${hojeISO()}.xlsx`); toast(`${linhas.length} matrículas exportadas`);
+}
 function viewGerencial(){
   const a1=acaoDe(1), a2=acaoDe(2), a3=acaoDe(3), a4=acaoDe(4), a5=acaoDe(5), a6=acaoDe(6), a7=acaoDe(7);
   const B=[[1,'Ação 1 · Recuperação + TOP 100',a1,'saldo vencido'],[2,'Ação de Cobrança',a2,'em aberto'],[3,'Lacuna de Vencimento',a3,'em faturas'],[4,'Projeção de Leitura',a4,'de Δ projetado'],[5,'Antecipação de Vencimento',a5,'faturados'],[6,'Base de Cobrança',a6,'em débito'],[7,'Atuação Saldo',a7,'saldo vencido']].filter(b=>b[0]<4||b[2].length);
@@ -2546,6 +2591,7 @@ function viewGerencial(){
   const L=execs.map(linha).sort((a,b)=>b.sem-a.sem);
   const cel=R=>R.n?`<td class="r">${int(R.n)}</td><td style="min-width:110px"><b style="color:${semaforo(R.at/R.n)}">${pct(R.at/R.n,0)}</b>${barra(R.at,R.n,semaforo(R.at/R.n))}</td>`:'<td class="r mat">—</td><td></td>';
   return `<div class="sec-h"><div><h2>Visão Gerencial</h2><p>Dashboard das bases de atuação e da carteira${execFoco()?` · ${esc(execFoco())}`:' · time todo'}</p></div></div>
+  ${repetidasHTML(B)}
   <div class="${B.length%2===0?'grid2':'grid3'}" style="margin-top:18px;gap:18px">${B.map(cardBase).join('')}</div>
   <div class="card"><h2>Por executivo</h2><p class="sub">Ordenado por quem tem mais matrículas sem atuação · clique no nome para ver a visão do executivo</p>
     <div class="scroll" style="margin-top:12px"><table><thead><tr><th rowspan="2">Executivo</th><th colspan="2" style="text-align:center">Ação 1</th><th colspan="2" style="text-align:center">Cobrança</th><th colspan="2" style="text-align:center">Lacuna</th><th colspan="2" style="text-align:center">Projeção</th><th colspan="2" style="text-align:center">Antecipação</th><th colspan="2" style="text-align:center">Base Cobr.</th><th colspan="2" style="text-align:center">Saldo</th><th class="r" rowspan="2">Sem atuação</th></tr>
@@ -4769,7 +4815,7 @@ function usuariosHTML(){
     if(!u.email) return '<span class="pill st-0">ainda não criou</span>';
     if(!l) return '<span class="pill st-5">sem login</span>';
     return `<span class="pill st-3">ativo</span><br><span class="mat">${l.ultimo_acesso?'último acesso '+fdt(l.ultimo_acesso):'nunca entrou'}</span>`; };
-  return `<div class="card"><h2>Logins da Carteira Viva</h2>
+  return `<div class="card"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start"><h2 style="margin:0">Logins da Carteira Viva</h2><button class="btn" onclick="loginNovo()">+ Criar login</button></div>
     <p class="sub">Cada executivo cria a própria conta em <b>Primeiro acesso</b> (escolhe o nome dele e cria e-mail e senha) e vê só a própria carteira. Enquanto não criar, aparece como <b>ainda não criou</b> aqui. A gestão não se cadastra por fora: adicione com papel <b>Gestão</b> e o acesso é criado na hora (senha provisória <b>${SENHA_INICIAL}</b>, trocada no primeiro acesso).
     Se alguém esquecer a senha, clique em <b>Redefinir senha</b>: ela volta para a provisória e a pessoa troca de novo ao entrar.
     O campo <b>Executivo</b> precisa ser o nome exatamente como aparece nas bases.<br><b>Só Metas PLR</b>: para quem não tem carteira. Cadastre com nome e e-mail e clique em <b>Criar acesso</b>: a pessoa entra só no card Metas PLR para anexar evidências e justificativas das metas individuais.</p></div>
@@ -4784,10 +4830,11 @@ function usuariosHTML(){
     <td style="text-align:center"><input type="checkbox" id="ua_${u.id}" ${u.ativo?'checked':''}></td>
     <td>${acesso(u)}</td>
     <td style="display:flex;gap:6px"><button class="btn sm" onclick="saveUser(${u.id})">Salvar</button>
-      ${u.email?`<button class="btn sec sm" onclick="criarLogin('${esc(u.email)}',${!!S.logins[u.email.toLowerCase()]})">${S.logins[u.email.toLowerCase()]?'Redefinir senha':'Criar acesso'}</button>`:''}</td></tr>`).join('')}
+      ${u.email?`<button class="btn sec sm" onclick="criarLogin('${esc(u.email)}',${!!S.logins[u.email.toLowerCase()]})">${S.logins[u.email.toLowerCase()]?'Redefinir senha':'Criar acesso'}</button>`:''}
+      ${(u.email||'').toLowerCase()!==S.me.email?`<button class="btn bad sm" title="Excluir login" onclick="loginExcluir(${u.id})">Excluir</button>`:''}</td></tr>`).join('')}
   <tr><td></td><td><input class="sel" id="un_new" placeholder="Novo usuário" style="width:140px"></td>
     <td><input class="sel" id="ue_new" list="dlExec" style="width:150px"></td>
-    <td><input class="sel" id="um_new" style="width:250px" placeholder="executivo: deixe vazio"></td>
+    <td><input class="sel" id="um_new" style="width:250px" placeholder="vazio = executivo cria no 1º acesso"></td>
     <td><select class="sel" id="up_new"><option value="executivo">Executivo</option><option value="gestao">Gestão</option><option value="plr">Só Metas PLR</option></select></td>
     <td style="text-align:center"><input type="checkbox" id="uv_new"></td><td style="text-align:center"><input type="checkbox" id="ua_new" checked></td><td></td>
     <td><button class="btn ok sm" onclick="saveUser('new')">Adicionar</button></td></tr>
@@ -4807,6 +4854,50 @@ async function trocarFoto(exec,file){
   const {error}=await sb.from('fotos_executivos').upsert({executivo:exec,foto,atualizado_em:new Date().toISOString()});
   if(error) return toast(error.message,true);
   S.fotos={...(S.fotos||{}),[exec]:foto}; toast('Foto atualizada'); render();
+}
+function loginNovo(){
+  const ex=execList().filter(x=>!['Carteira Público','Judicial'].includes(x));
+  modal(`<div class="modal"><div class="mh"><div><h3>Criar login</h3><p>O acesso já sai criado, com a senha provisória <b>${SENHA_INICIAL}</b>. A pessoa troca a senha no primeiro acesso.</p></div><button class="x" onclick="closeModal()">×</button></div>
+  <div class="mb"><div class="fgrid">
+    <div class="fld"><label>Tipo de acesso</label><select id="ln_p" onchange="$('ln_exw').style.display=this.value==='executivo'?'':'none'"><option value="executivo">Executivo (vê a própria carteira)</option><option value="plr">Só Metas PLR (sem carteira)</option><option value="gestao">Gestão</option></select></div>
+    <div class="fld"><label>Nome</label><input id="ln_n" oninput="if(!$('ln_m').dataset.ed) $('ln_m').value=emailPadrao(this.value)" placeholder="Ex.: Maria Souza"></div>
+    <div class="fld" id="ln_exw"><label>Executivo (nome como está nas bases)</label><input id="ln_e" list="dlExecN" placeholder="Escolha da lista"><datalist id="dlExecN">${ex.map(e=>`<option>${esc(e)}</option>`).join('')}</datalist></div>
+    <div class="fld"><label>E-mail de acesso</label><input id="ln_m" oninput="this.dataset.ed=1" placeholder="nome.sobrenome@gestaocarteira.local"></div>
+    <div class="fld"><label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="ln_v"> Valida justificativas de PLR</label></div>
+    <div id="ln_msg" class="full"></div></div></div>
+  <div class="mf"><button class="btn sec" onclick="closeModal()">Cancelar</button><button class="btn" onclick="loginNovoSalvar()">Criar login</button></div></div>`);
+}
+async function loginNovoSalvar(){
+  const err=t=>$('ln_msg').innerHTML=`<div class="msg err">${t}</div>`;
+  const papel=$('ln_p').value, nome=$('ln_n').value.trim(), email=$('ln_m').value.trim().toLowerCase(), exe=$('ln_e').value.trim();
+  if(!nome) return err('Informe o nome.'); if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err('Informe um e-mail válido.');
+  if(papel==='executivo'&&!exe) return err('Escolha o executivo como está nas bases.');
+  if(S.usuarios.some(u=>(u.email||'').toLowerCase()===email)) return err('Já existe um usuário com este e-mail.');
+  const ja=papel==='executivo'?S.usuarios.find(u=>u.executivo===exe&&!u.email):null;
+  const rec={nome,executivo:papel==='executivo'?exe:(papel==='plr'?nome:null),email,papel,valida_plr:$('ln_v').checked,ativo:true};
+  const {error}= ja ? await sb.from('usuarios').update(rec).eq('id',ja.id) : await sb.from('usuarios').insert(rec);
+  if(error) return err(esc(error.message));
+  const r=await sb.rpc('fn_criar_login',{p_email:email,p_senha:SENHA_INICIAL});
+  if(r.error) return err('Usuário cadastrado, mas o acesso não foi criado: '+esc(r.error.message));
+  closeModal(); toast(`Login criado: ${email} · senha provisória ${SENHA_INICIAL}`); await reload('usuarios'); S.logins=null; render();
+}
+function loginExcluir(id){
+  const u=S.usuarios.find(x=>x.id===id); if(!u) return;
+  const temLogin=u.email&&S.logins&&S.logins[u.email.toLowerCase()];
+  modal(`<div class="modal" style="max-width:560px"><div class="mh">${u.executivo?av(u.executivo,40):''}<div><h3>Excluir login · ${esc(u.nome)}</h3><p>${esc(u.email||'sem e-mail de acesso')}</p></div><button class="x" onclick="closeModal()">×</button></div>
+  <div class="mb"><p style="margin-top:0">As atuações, observações e metas já registradas <b>não são apagadas</b>: continuam no histórico, no nome da pessoa.</p>
+    <label class="opt-box"><input type="radio" name="lx" value="acesso" checked> <span><b>Só tirar o acesso</b><br><span class="mat">A pessoa não entra mais${temLogin?'':' (hoje ela ainda não tem login)'}. Continua na lista como inativa e dá para criar o acesso de novo depois.</span></span></label>
+    <label class="opt-box"><input type="radio" name="lx" value="tudo"> <span><b>Excluir da lista também</b><br><span class="mat">Tira o acesso e remove a pessoa de Usuários e acessos (ex.: desligamento).</span></span></label>
+    <div class="fld" style="margin-top:12px"><label>Para confirmar, digite <b>EXCLUIR</b></label><input id="lx_c" autocomplete="off"></div></div>
+  <div class="mf"><button class="btn sec" onclick="closeModal()">Cancelar</button><button class="btn bad" onclick="loginExcluirOk(${id})">Excluir</button></div></div>`);
+}
+async function loginExcluirOk(id){
+  const u=S.usuarios.find(x=>x.id===id); if(!u) return; if(($('lx_c').value||'').trim().toUpperCase()!=='EXCLUIR') return toast('Digite EXCLUIR para confirmar.',true);
+  const tudo=document.querySelector('input[name=lx]:checked').value==='tudo';
+  if(u.email){ const {data,error}=await sb.rpc('fn_excluir_login',{p_email:u.email,p_tudo:tudo}); if(error) return toast(/fn_excluir_login/.test(error.message)?'Rode o SQL 35 no Supabase antes.':error.message,true); toast(`${u.nome}: ${data}${tudo?' e removido da lista':''}`); }
+  else if(tudo){ const {error}=await sb.from('usuarios').delete().eq('id',id); if(error) return toast(error.message,true); toast(`${u.nome} removido da lista`); }
+  else { await sb.from('usuarios').update({ativo:false}).eq('id',id); toast(`${u.nome} marcado como inativo`); }
+  closeModal(); await reload('usuarios'); S.logins=null; render();
 }
 async function criarLogin(email,existe){
   if(existe&&!confirm(`Redefinir a senha de ${email} para a provisória (${SENHA_INICIAL})?`)) return;
