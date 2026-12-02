@@ -470,6 +470,9 @@ body.ap-aberto{overflow:hidden}
 .sit-pill.ise{color:#6b7684;border-color:#aab3bf}
 .pv-tb .sit-pill{display:block;text-align:center;min-width:140px;white-space:nowrap}
 .pv-leg{display:flex;flex-wrap:wrap;gap:22px;margin-top:12px;font-size:12px;color:#2f5f93}.pv-leg i{display:inline-block;width:14px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.meta-alvo{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;background:#f2f6fb;border:1px solid #dbe5f1;border-radius:12px;padding:10px 14px;margin:0 0 12px}
+.meta-alvo span{font-size:12px;color:#5b6b7f;text-transform:uppercase;letter-spacing:.04em;font-weight:700}.meta-alvo b{font-size:16px;color:#0f2b4a}
+.meta-alvo select,.meta-alvo input{padding:6px 8px;border:1px solid var(--line);border-radius:8px}
 </style>
 </head>
 <body>
@@ -2328,7 +2331,9 @@ async function savePlrCell(e,c,i){
 function viewAprov(){
   const R=doAtu(S.recup).filter(r=>r.status==='Pendente'), J=doExec(S.just).filter(j=>j.status==='Pendente'), MI=(S.metasInd||[]).filter(m=>m.status==='Em análise'&&podeValidar(m));
   const hist=doAtu(S.recup).filter(r=>r.status!=='Pendente').slice(0,12);
+  const SA=(S.metasInd||[]).filter(m=>!temAlvo(m)&&!m.meta&&!['Atingida','Justificada','Não atingida'].includes(m.status)&&m.pessoa!==meuPessoa());
   return `<div class="sec-h"><div><h2>Aprovações</h2><p>Recuperação de cortados e justificativas de PLR</p></div></div>
+  ${SA.length?`<div class="card" style="margin-bottom:16px"><h3>Metas registradas aguardando a meta a ser batida <small>${SA.length}</small></h3><div class="scroll"><table><tbody>${SA.map(m=>`<tr style="cursor:pointer" onclick="metaAbrir(${m.id})"><td>${pessoa(m.pessoa)}</td><td>${compLbl(m.competencia)}</td><td><b>${esc(m.titulo)}</b></td><td class="r">${evDe(m.id).length} evidência(s)</td><td>${metaPill(m.status)}</td><td><button class="btn sm">Definir meta</button></td></tr>`).join('')}</tbody></table></div></div>`:''}
   ${MI.length?`<div class="card" style="margin-bottom:16px"><h3>Metas individuais para validar <small>${MI.length}</small></h3><div class="scroll"><table><tbody>${MI.map(m=>`<tr style="cursor:pointer" onclick="metaAbrir(${m.id})"><td>${pessoa(m.pessoa)}</td><td>${compLbl(m.competencia)}</td><td><b>${esc(m.titulo)}</b>${m.meta?`<br><span class="mat">meta ${esc(m.meta)} · realizado ${esc(m.realizado||'—')}</span>`:''}</td><td class="r">${evDe(m.id).length} evidência(s)</td><td><button class="btn sm">Validar</button></td></tr>`).join('')}</tbody></table></div></div>`:''}
   <div class="card"><h3>Recuperações de cortados pendentes <small>${R.length}</small></h3>
   ${R.length?`<div class="cases">${R.map(r=>`<div class="case ${r.caso_sucesso?'suc':''}">${caseCard(r).replace(/^<div class="case[^>]*>/,'').replace(/<div class="foot">[\s\S]*$/,'')}
@@ -3525,6 +3530,16 @@ const evDe = id => (S.evid||[]).filter(x=>x.meta_id===id);
 function pessoasPLR(){ return [...new Set([...execList(),...(S.usuarios||[]).filter(u=>u.ativo!==false).map(u=>(u.executivo||'').trim()||u.nome)].filter(x=>x&&!['Carteira Público','Judicial'].includes(x)))].sort((a,b)=>a.localeCompare(b,'pt-BR')); }
 const podeValidar = m => (S.gestao||S.validaPlr) && m.pessoa!==meuPessoa();
 const ehMinha = m => m.pessoa===meuPessoa();
+const UN_META={'%':'%','qtd':'','R$':'R$','dias':'dias'};
+const numBR = v => (+v).toLocaleString('pt-BR',{maximumFractionDigits:2});
+const fmtValMeta = (v,u) => v==null||v===''?'—':u==='R$'?'R$ '+numBR(v):u==='%'?numBR(v)+'%':u==='dias'?numBR(v)+' dias':numBR(v);
+const temAlvo = m => m.meta_valor!=null;
+const fmtAlvo = m => temAlvo(m)?`${m.meta_sentido==='max'?'no máximo':'no mínimo'} ${fmtValMeta(m.meta_valor,m.meta_unidade)}`:(m.meta||'');
+function pctMeta(m){ if(!temAlvo(m)||m.realizado_valor==null) return null; const a=+m.meta_valor, r=+m.realizado_valor;
+  if(m.meta_sentido==='max') return r<=a?1:(a>0?a/r:0); return a>0?r/a:(r>=a?1:0); }
+const barraMeta = m => { const p=pctMeta(m); if(p==null) return ''; const ok=m.meta_sentido==='max'?(+m.realizado_valor<=+m.meta_valor):(+m.realizado_valor>=+m.meta_valor);
+  return `<div class="pbar" style="height:8px;margin-top:4px;max-width:160px"><i class="${ok?'':'warn'}" style="width:${Math.max(2,Math.min(100,Math.round(p*100)))}%;${ok?'':'background:#e0a050'}"></i></div><span class="mat" style="color:${ok?'#2c6fb0':'#b26a00'};font-weight:700">${pct(p,0)} ${ok?'· batida':''}</span>`; };
+const semAlvoPend = () => S.gestao?(S.metasInd||[]).filter(m=>!temAlvo(m)&&!m.meta&&!['Atingida','Justificada','Não atingida'].includes(m.status)&&m.pessoa!==meuPessoa()).length:0;
 
 /* ---------- seção dentro de Metas PLR ---------- */
 function metasIndHTML(){
@@ -3540,14 +3555,16 @@ function metasIndHTML(){
   const visao=!e&&S.gestao;
   const tabela=rows=>rows.length?`<div class="scroll"><table><thead><tr>${visao?'<th>Pessoa</th>':''}<th>Mês</th><th>Meta</th><th>Realizado</th><th class="r">Evidências</th><th>Situação</th><th></th></tr></thead><tbody>
     ${rows.map(m=>`<tr style="cursor:pointer" onclick="metaAbrir(${m.id})">${visao?`<td>${pessoa(m.pessoa)}${m.pessoa===eu?' <span class="mat">(você)</span>':''}</td>`:''}<td>${compLbl(m.competencia)}</td>
-      <td><b>${esc(m.titulo)}</b>${m.meta?`<br><span class="mat">meta: ${esc(m.meta)}</span>`:''}</td><td>${esc(m.realizado||'—')}</td><td class="r">${evDe(m.id).length||'—'}</td>
+      <td class="${!temAlvo(m)&&!m.meta?'meta-sem-alvo':''}"><b>${esc(m.titulo)}</b><br>${temAlvo(m)||m.meta?`<span class="mat">meta: <b>${esc(fmtAlvo(m))}</b></span>`:`<span class="mat" style="color:#b26a00;font-weight:700">${S.gestao?'⚑ definir a meta a ser batida':'aguardando a gestão definir a meta'}</span>`}</td>
+      <td>${m.realizado_valor!=null?`<b>${fmtValMeta(m.realizado_valor,m.meta_unidade)}</b>`:esc(m.realizado||'—')}${barraMeta(m)}</td><td class="r">${evDe(m.id).length||'—'}</td>
       <td>${metaPill(m.status)}${m.status==='Em análise'&&podeValidar(m)?'<br><span class="mat" style="color:var(--amber,#b26a00)">aguardando você validar</span>':''}</td>
       <td><button class="btn sm ${m.status==='Aguardando evidência'&&ehMinha(m)?'':'sec'}" onclick="event.stopPropagation();metaAbrir(${m.id})">${ehMinha(m)&&['Aguardando evidência','Não atingida'].includes(m.status)?'Anexar evidência':'Abrir'}</button></td></tr>`).join('')}
     </tbody></table></div>`:`<div class="empty"><b>Nenhuma meta individual ${S.mf?'nesta situação':'em '+ano}</b>${S.gestao?'Clique em "+ Nova meta" para cadastrar.':'Quando a gestão cadastrar uma meta para você, ela aparece aqui.'}</div>`;
   return `<div class="card" style="margin-top:18px">
     <div style="display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap"><div><h2 style="margin:0">Metas individuais</h2>
-      <p class="sub" style="margin:4px 0 0">${S.gestao?'Metas de quem não tem carteira e da própria gestão. A pessoa anexa a evidência ou justifica, e a gestão valida (ninguém valida a própria meta).':'Anexe a evidência de cada meta (arquivo ou link) e envie para análise. Se não atingiu, justifique.'}</p></div>
-      ${S.gestao?`<div style="display:flex;gap:8px">${!e?`<button class="btn sec" onclick="metaForm(null,true)">+ Minha meta</button>`:''}<button class="btn" onclick="metaForm(null,false)">+ Nova meta</button></div>`:''}</div>
+      <p class="sub" style="margin:4px 0 0">${S.gestao?'Metas de quem não tem carteira e da própria gestão. A pessoa anexa a evidência ou justifica, e a gestão valida (ninguém valida a própria meta).':'Anexe a evidência de cada meta (arquivo ou link) e envie para análise. Se não atingiu, justifique. Você também pode registrar uma meta sua com a evidência: a gestão define a meta a ser batida e valida.'}</p></div>
+      ${S.gestao?`<div style="display:flex;gap:8px">${!e?`<button class="btn sec" onclick="metaForm(null,true)">+ Minha meta</button>`:''}<button class="btn" onclick="metaForm(null,false)">+ Nova meta</button></div>`:`<button class="btn" onclick="metaRegistrar()">+ Registrar meta e evidência</button>`}</div>
+    ${S.gestao&&semAlvoPend()?`<div class="msg warn" style="margin:12px 0 0;cursor:pointer" onclick="S.mf='';document.querySelector('.meta-sem-alvo')?.scrollIntoView({behavior:'smooth',block:'center'})">⚑ ${semAlvoPend()} meta(s) registrada(s) pelas pessoas aguardando a gestão definir <b>a meta a ser batida</b>.</div>`:''}
     <div class="chips" style="margin:12px 0">${[['','Todas',L.length],...Object.keys(ST_META).map(s=>[s,s,cont(s)])].map(([k,l,n])=>`<button class="chip ${S.mf===k?'on':''}" onclick="S.mf='${k}';render()">${l} <span class="n">${n}</span></button>`).join('')}</div>
     ${minhas.length&&!S.mf?`<div class="ed-lbl">Minhas metas</div>${tabela(minhas)}<div class="ed-lbl" style="margin-top:16px">Do time</div>`:''}
     ${tabela(F)}</div>`;
@@ -3561,7 +3578,11 @@ function metaForm(id,minha){
   <div class="mb"><div class="fgrid">
     ${m||minha?`<input type="hidden" id="mt_p1" value="${esc(sel[0])}">`:`<div class="fld full"><label>Para quem</label><div class="est-chk" style="max-height:170px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px">${[eu,...ps.filter(p=>p!==eu)].map(p=>`<label><input type="checkbox" class="mt_p" value="${esc(p)}" ${sel.includes(p)?'checked':''}> ${esc(p)}${p===eu?' (você)':''}</label>`).join('')}</div></div>`}
     <div class="fld"><label>Mês de referência</label><input type="month" id="mt_c" value="${m?m.competencia:nowComp()}"></div>
-    <div class="fld"><label>Meta</label><input id="mt_m" value="${esc(m?.meta||'')}" placeholder="Ex.: 100% · 40 visitas · R$ 50 mil"></div>
+    <div class="fld full"><label>Meta a ser batida</label><div style="display:grid;grid-template-columns:150px 1fr 130px;gap:8px">
+      <select id="mt_sn"><option value="min" ${m?.meta_sentido!=='max'?'selected':''}>No mínimo</option><option value="max" ${m?.meta_sentido==='max'?'selected':''}>No máximo</option></select>
+      <input id="mt_v" type="number" step="any" value="${m?.meta_valor??''}" placeholder="Ex.: 40">
+      <select id="mt_u">${[['qtd','quantidade'],['%','%'],['R$','R$'],['dias','dias']].map(([k,l])=>`<option value="${k}" ${(m?.meta_unidade||'qtd')===k?'selected':''}>${l}</option>`).join('')}</select></div>
+      <input id="mt_m" style="margin-top:8px" value="${esc(m?.meta||'')}" placeholder="Se a meta não for um número, descreva aqui (ex.: entregar o relatório até o dia 5)"></div>
     <div class="fld full"><label>Título da meta</label><input id="mt_t" value="${esc(m?.titulo||'')}" placeholder="Ex.: Atualização dos relatórios de cobrança"></div>
     <div class="fld full"><label>Como comprovar (opcional)</label><textarea id="mt_d" rows="3" placeholder="Ex.: anexar o print do relatório enviado ao gerente">${esc(m?.descricao||'')}</textarea></div>
     <div id="mt_msg" class="full"></div></div></div>
@@ -3570,11 +3591,35 @@ function metaForm(id,minha){
 async function metaSalvar(id){
   const msg=t=>$('mt_msg').innerHTML=`<div class="msg err">${t}</div>`;
   const ps=$('mt_p1')?[$('mt_p1').value]:[...document.querySelectorAll('.mt_p:checked')].map(x=>x.value);
-  const r={competencia:$('mt_c').value,titulo:$('mt_t').value.trim(),meta:$('mt_m').value.trim()||null,descricao:$('mt_d').value.trim()||null};
+  const v=$('mt_v').value.trim();
+  const r={competencia:$('mt_c').value,titulo:$('mt_t').value.trim(),meta:$('mt_m').value.trim()||null,descricao:$('mt_d').value.trim()||null,
+    meta_valor:v===''?null:+v,meta_unidade:v===''?null:$('mt_u').value,meta_sentido:$('mt_sn').value};
   if(!ps.length) return msg('Escolha para quem é a meta.'); if(!r.competencia) return msg('Informe o mês.'); if(!r.titulo) return msg('Dê um título à meta.');
   const {error}= id ? await sb.from('plr_metas').update(r).eq('id',id) : await sb.from('plr_metas').insert(ps.map(p=>({...r,pessoa:p})));
   if(error) return msg(esc(error.message));
   closeModal(); toast(id?'Meta atualizada':ps.length>1?`Meta criada para ${ps.length} pessoas`:'Meta criada'); await loadMetasInd(); render();
+}
+function metaRegistrar(){
+  modal(`<div class="modal"><div class="mh"><div><h3>Registrar meta e evidência</h3><p>Registre a meta e anexe a evidência. A gestão define a meta a ser batida e valida.</p></div><button class="x" onclick="closeModal()">×</button></div>
+  <div class="mb"><div class="fgrid">
+    <div class="fld"><label>Mês de referência</label><input type="month" id="mr_c" value="${nowComp()}"></div>
+    <div class="fld"><label>Quem</label><input value="${esc(meuPessoa())}" disabled></div>
+    <div class="fld full"><label>Qual é a meta</label><input id="mr_t" placeholder="Ex.: Relatórios de cobrança entregues no prazo"></div>
+    <div class="fld full"><label>Detalhes (opcional)</label><textarea id="mr_d" rows="3" placeholder="Ex.: o que foi feito, onde está a comprovação"></textarea></div>
+    <div id="mr_msg" class="full"></div></div></div>
+  <div class="mf"><button class="btn sec" onclick="closeModal()">Cancelar</button><button class="btn" onclick="metaRegSalvar()">Registrar e anexar evidência →</button></div></div>`);
+}
+async function metaRegSalvar(){
+  const r={pessoa:meuPessoa(),competencia:$('mr_c').value,titulo:$('mr_t').value.trim(),descricao:$('mr_d').value.trim()||null};
+  if(!r.competencia||!r.titulo) return $('mr_msg').innerHTML='<div class="msg err">Informe o mês e qual é a meta.</div>';
+  const {data,error}=await sb.from('plr_metas').insert(r).select('id').single();
+  if(error) return $('mr_msg').innerHTML=`<div class="msg err">${esc(/row-level|policy/i.test(error.message)?'Peça para a gestão rodar o SQL 34 no Supabase.':error.message)}</div>`;
+  closeModal(); await loadMetasInd(); render(); metaAbrir(data.id); toast('Meta registrada · agora anexe a evidência');
+}
+async function metaAlvoRapido(id){
+  const v=$('ma_v').value.trim(); if(v==='') return toast('Informe o valor da meta.',true);
+  const {error}=await sb.from('plr_metas').update({meta_valor:+v,meta_unidade:$('ma_u').value,meta_sentido:$('ma_sn').value}).eq('id',id); if(error) return toast(error.message,true);
+  await loadMetasInd(); render(); metaAbrir(id); toast('Meta definida');
 }
 async function metaExcluir(id){ if(!confirm('Excluir esta meta e as evidências anexadas?')) return;
   const ps=evDe(id).filter(x=>x.path).map(x=>x.path); if(ps.length) await sb.storage.from(PLR_BUCKET).remove(ps);
@@ -3588,7 +3633,11 @@ function metaAbrir(id){
   modal(`<div class="modal"><div class="mh">${av(m.pessoa,40)}<div><h3>${esc(m.titulo)}</h3><p>${esc(m.pessoa)} · ${compLbl(m.competencia)}${m.meta?' · meta '+esc(m.meta):''}</p></div><button class="x" onclick="closeModal()">×</button></div>
   <div class="mb">
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">${metaPill(m.status)}${m.validado_por?`<span class="mat">${esc(m.validado_por)} · ${fdt(m.validado_em)}</span>`:''}</div>
-    ${m.descricao?`<div class="msg info" style="margin:0 0 12px">Como comprovar: ${esc(m.descricao)}</div>`:''}
+    <div class="meta-alvo">${temAlvo(m)||m.meta?`<span>Meta a ser batida</span><b>${esc(fmtAlvo(m))}</b>${m.realizado_valor!=null?`<span style="margin-left:auto">Realizado</span><b>${fmtValMeta(m.realizado_valor,m.meta_unidade)}</b>`:''}`:
+      S.gestao&&!ehMinha(m)?`<span>Defina a meta a ser batida</span><select id="ma_sn"><option value="min">No mínimo</option><option value="max">No máximo</option></select><input id="ma_v" type="number" step="any" placeholder="valor" style="width:110px"><select id="ma_u"><option value="qtd">quantidade</option><option value="%">%</option><option value="R$">R$</option><option value="dias">dias</option></select><button class="btn sm" onclick="metaAlvoRapido(${id})">Definir</button>`:
+      `<span>Meta a ser batida</span><b style="color:#b26a00">aguardando a gestão definir</b>`}</div>
+    ${temAlvo(m)&&m.realizado_valor!=null?`<div style="margin:-4px 0 12px">${barraMeta(m)}</div>`:''}
+    ${m.descricao?`<div class="msg info" style="margin:0 0 12px">${m.criado_por&&!temAlvo(m)&&!m.meta?'Detalhes':'Como comprovar'}: ${esc(m.descricao)}</div>`:''}
     ${m.parecer?`<div class="msg ${m.status==='Não atingida'?'err':'ok'}" style="margin:0 0 12px">Parecer: ${esc(m.parecer)}</div>`:''}
     <div class="ed-lbl" style="margin-top:0">Evidências</div>
     <div class="ev-list">${ev.length?ev.map(x=>`<div class="ev"><span class="ic">${x.link?'🔗':/\.pdf$/i.test(x.nome||'')?'📄':/\.(png|jpe?g|gif|webp)$/i.test(x.nome||'')?'🖼':'📎'}</span>
@@ -3599,13 +3648,15 @@ function metaAbrir(id){
       <div class="fld"><label>Ou colar um link (SharePoint, OneDrive…)</label><div style="display:flex;gap:6px"><input id="ev_l" placeholder="https://…"><button class="btn sm sec" onclick="evLink(${id})">Incluir</button></div></div></div>
       <button class="btn sm sec" style="margin-top:6px" onclick="evUpload(${id})">⬆ Enviar arquivo(s)</button>`:''}
     <div class="fgrid" style="margin-top:14px">
-      <div class="fld"><label>Realizado</label><input id="mt_r" value="${esc(m.realizado||'')}" ${podeMexer?'':'disabled'} placeholder="Ex.: 100% · 42 visitas"></div>
+      ${temAlvo(m)?`<div class="fld"><label>Realizado (${m.meta_unidade==='qtd'?'quantidade':esc(m.meta_unidade)})</label><input id="mt_rv" type="number" step="any" value="${m.realizado_valor??''}" ${podeMexer?'':'disabled'} placeholder="Ex.: 42"></div>`:''}
+      <div class="fld"><label>${temAlvo(m)?'Observação do realizado':'Realizado'}</label><input id="mt_r" value="${esc(m.realizado||'')}" ${podeMexer?'':'disabled'} placeholder="Ex.: 100% · 42 visitas"></div>
       <div class="fld"><label>Comentário</label><input id="mt_co" value="${esc(m.comentario||'')}" ${podeMexer?'':'disabled'}></div>
       <div class="fld full"><label>Justificativa (se não atingiu)</label><textarea id="mt_j" rows="2" ${podeMexer?'':'disabled'} placeholder="Preencha só se a meta não foi atingida">${esc(m.justificativa||'')}</textarea></div></div>
     ${podeValidar(m)&&m.status!=='Aguardando evidência'?`<div class="ed-lbl">Validação da gestão</div><div class="fld"><label>Parecer</label><input id="mt_pa" value="${esc(m.parecer||'')}" placeholder="Obrigatório para Não atingida"></div>`:''}
     ${(S.gestao||S.validaPlr)&&m.pessoa===meuPessoa()&&m.status==='Em análise'?`<p class="help">A sua meta é validada pela outra pessoa da gestão.</p>`:''}
   </div>
   <div class="mf">${S.gestao&&!minha?`<button class="btn sec" style="margin-right:auto" onclick="closeModal();metaForm(${id})">Editar meta</button>`:S.gestao?`<button class="btn sec" style="margin-right:auto" onclick="closeModal();metaForm(${id})">Editar meta</button>`:''}
+    ${!S.gestao&&ehMinha(m)&&!temAlvo(m)&&!m.meta&&m.status==='Aguardando evidência'&&m.criado_por===S.me.email?`<button class="btn bad" style="margin-right:auto" onclick="metaExcluir(${id})">Excluir</button>`:''}
     <button class="btn sec" onclick="closeModal()">Fechar</button>
     ${podeMexer?`<button class="btn sec" onclick="metaEnviar(${id},false)">Salvar</button><button class="btn" onclick="metaEnviar(${id},true)">Enviar para análise</button>`:''}
     ${podeValidar(m)&&m.status!=='Aguardando evidência'?`<button class="btn bad" onclick="metaValidar(${id},'Não atingida')">✗ Não atingida</button><button class="btn sec" onclick="metaValidar(${id},'Justificada')">Justificada</button><button class="btn ok" onclick="metaValidar(${id},'Atingida')">✓ Atingida</button>`:''}</div></div>`);
@@ -3629,9 +3680,10 @@ async function evAbrir(eid){ const x=(S.evid||[]).find(v=>v.id===eid); if(!x) re
 async function evRemover(eid,id){ const x=(S.evid||[]).find(v=>v.id===eid); if(!x||!confirm('Remover esta evidência?')) return;
   if(x.path) await sb.storage.from(PLR_BUCKET).remove([x.path]); const {error}=await sb.from('plr_evidencias').delete().eq('id',eid); if(error) return toast(error.message,true);
   await metaGuardarCampos(id); await loadMetasInd(); metaAbrir(id); }
-async function metaGuardarCampos(id){ if(!$('mt_r')||$('mt_r').disabled) return; await sb.from('plr_metas').update({realizado:$('mt_r').value.trim()||null,comentario:$('mt_co').value.trim()||null,justificativa:$('mt_j').value.trim()||null}).eq('id',id); }
+const rvLer = () => { const x=$('mt_rv'); if(!x) return {}; const v=x.value.trim(); return {realizado_valor:v===''?null:+v}; };
+async function metaGuardarCampos(id){ if(!$('mt_r')||$('mt_r').disabled) return; await sb.from('plr_metas').update({realizado:$('mt_r').value.trim()||null,comentario:$('mt_co').value.trim()||null,justificativa:$('mt_j').value.trim()||null,...rvLer()}).eq('id',id); }
 async function metaEnviar(id,enviar){
-  const upd={realizado:$('mt_r').value.trim()||null,comentario:$('mt_co').value.trim()||null,justificativa:$('mt_j').value.trim()||null};
+  const upd={realizado:$('mt_r').value.trim()||null,comentario:$('mt_co').value.trim()||null,justificativa:$('mt_j').value.trim()||null,...rvLer()};
   if(enviar){ if(!evDe(id).length&&!upd.justificativa) return toast('Anexe pelo menos uma evidência ou escreva a justificativa.',true); upd.status='Em análise'; }
   const {error}=await sb.from('plr_metas').update(upd).eq('id',id); if(error) return toast(error.message,true);
   closeModal(); toast(enviar?'Enviada para a gestão validar':'Salvo'); await loadMetasInd(); render(); }
@@ -3640,7 +3692,7 @@ async function metaValidar(id,st){
   const {error}=await sb.from('plr_metas').update({status:st,parecer:pa||null}).eq('id',id); if(error) return toast(error.message,true);
   closeModal(); toast(`Meta ${st.toLowerCase()}`); await loadMetasInd(); render(); }
 const metasMinhasPend = () => (S.metasInd||[]).filter(m=>m.pessoa===meuPessoa()&&['Aguardando evidência','Não atingida'].includes(m.status)).length;
-const metasPend = () => (S.metasInd||[]).filter(m=>m.status==='Em análise'&&podeValidar(m)).length;
+const metasPend = () => (S.metasInd||[]).filter(m=>m.status==='Em análise'&&podeValidar(m)).length + semAlvoPend();
 </script>
 <script>
 /* =====================================================================
