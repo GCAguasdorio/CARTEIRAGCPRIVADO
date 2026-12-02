@@ -474,6 +474,8 @@ body.ap-aberto{overflow:hidden}
 .meta-alvo span{font-size:12px;color:#5b6b7f;text-transform:uppercase;letter-spacing:.04em;font-weight:700}.meta-alvo b{font-size:16px;color:#0f2b4a}
 .meta-alvo select,.meta-alvo input{padding:6px 8px;border:1px solid var(--line);border-radius:8px}
 .opt-box{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer}.opt-box:has(input:checked){border-color:#5E8FCB;background:#f2f6fb}
+.peso-res{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:center;background:#f2f6fb;border:1px solid #dbe5f1;border-radius:12px;padding:12px 16px;margin:0 0 14px}
+.peso-res span{display:block;font-size:11px;color:#5b6b7f;text-transform:uppercase;letter-spacing:.04em;font-weight:700}.peso-res b{font-size:20px;color:#0f2b4a}.peso-res em{display:block;font-size:11px;color:#b26a00;font-style:normal}
 </style>
 </head>
 <body>
@@ -2332,7 +2334,7 @@ async function savePlrCell(e,c,i){
 function viewAprov(){
   const R=doAtu(S.recup).filter(r=>r.status==='Pendente'), J=doExec(S.just).filter(j=>j.status==='Pendente'), MI=(S.metasInd||[]).filter(m=>m.status==='Em análise'&&podeValidar(m));
   const hist=doAtu(S.recup).filter(r=>r.status!=='Pendente').slice(0,12);
-  const SA=(S.metasInd||[]).filter(m=>!temAlvo(m)&&!m.meta&&!['Atingida','Justificada','Não atingida'].includes(m.status)&&m.pessoa!==meuPessoa());
+  const SA=(S.metasInd||[]).filter(m=>precisaAlvo(m)&&!['Atingida','Justificada','Não atingida'].includes(m.status)&&m.pessoa!==meuPessoa());
   return `<div class="sec-h"><div><h2>Aprovações</h2><p>Recuperação de cortados e justificativas de PLR</p></div></div>
   ${SA.length?`<div class="card" style="margin-bottom:16px"><h3>Metas registradas aguardando a meta a ser batida <small>${SA.length}</small></h3><div class="scroll"><table><tbody>${SA.map(m=>`<tr style="cursor:pointer" onclick="metaAbrir(${m.id})"><td>${pessoa(m.pessoa)}</td><td>${compLbl(m.competencia)}</td><td><b>${esc(m.titulo)}</b></td><td class="r">${evDe(m.id).length} evidência(s)</td><td>${metaPill(m.status)}</td><td><button class="btn sm">Definir meta</button></td></tr>`).join('')}</tbody></table></div></div>`:''}
   ${MI.length?`<div class="card" style="margin-bottom:16px"><h3>Metas individuais para validar <small>${MI.length}</small></h3><div class="scroll"><table><tbody>${MI.map(m=>`<tr style="cursor:pointer" onclick="metaAbrir(${m.id})"><td>${pessoa(m.pessoa)}</td><td>${compLbl(m.competencia)}</td><td><b>${esc(m.titulo)}</b>${m.meta?`<br><span class="mat">meta ${esc(m.meta)} · realizado ${esc(m.realizado||'—')}</span>`:''}</td><td class="r">${evDe(m.id).length} evidência(s)</td><td><button class="btn sm">Validar</button></td></tr>`).join('')}</tbody></table></div></div>`:''}
@@ -3585,7 +3587,8 @@ function pctMeta(m){ if(!temAlvo(m)||m.realizado_valor==null) return null; const
   if(m.meta_sentido==='max') return r<=a?1:(a>0?a/r:0); return a>0?r/a:(r>=a?1:0); }
 const barraMeta = m => { const p=pctMeta(m); if(p==null) return ''; const ok=m.meta_sentido==='max'?(+m.realizado_valor<=+m.meta_valor):(+m.realizado_valor>=+m.meta_valor);
   return `<div class="pbar" style="height:8px;margin-top:4px;max-width:160px"><i class="${ok?'':'warn'}" style="width:${Math.max(2,Math.min(100,Math.round(p*100)))}%;${ok?'':'background:#e0a050'}"></i></div><span class="mat" style="color:${ok?'#2c6fb0':'#b26a00'};font-weight:700">${pct(p,0)} ${ok?'· batida':''}</span>`; };
-const semAlvoPend = () => S.gestao?(S.metasInd||[]).filter(m=>!temAlvo(m)&&!m.meta&&!['Atingida','Justificada','Não atingida'].includes(m.status)&&m.pessoa!==meuPessoa()).length:0;
+const precisaAlvo = m => !temAlvo(m)&&!m.meta&&!m.metrica;
+const semAlvoPend = () => S.gestao?(S.metasInd||[]).filter(m=>precisaAlvo(m)&&!['Atingida','Justificada','Não atingida'].includes(m.status)&&m.pessoa!==meuPessoa()).length:0;
 
 /* ---------- seção dentro de Metas PLR ---------- */
 function metasIndHTML(){
@@ -3599,9 +3602,10 @@ function metasIndHTML(){
   const F=(S.mf?L.filter(m=>m.status===S.mf):L).filter(m=>!(minhas.length&&!S.mf&&m.pessoa===eu));
   const cont=s=>L.filter(m=>m.status===s).length;
   const visao=!e&&S.gestao;
-  const tabela=rows=>rows.length?`<div class="scroll"><table><thead><tr>${visao?'<th>Pessoa</th>':''}<th>Mês</th><th>Meta</th><th>Realizado</th><th class="r">Evidências</th><th>Situação</th><th></th></tr></thead><tbody>
+  const tabela=rows=>rows.length?`<div class="scroll"><table><thead><tr>${visao?'<th>Pessoa</th>':''}<th>Mês</th><th>Meta</th><th class="r">Peso</th><th>Realizado</th><th class="r">Evidências</th><th>Situação</th><th></th></tr></thead><tbody>
     ${rows.map(m=>`<tr style="cursor:pointer" onclick="metaAbrir(${m.id})">${visao?`<td>${pessoa(m.pessoa)}${m.pessoa===eu?' <span class="mat">(você)</span>':''}</td>`:''}<td>${compLbl(m.competencia)}</td>
-      <td class="${!temAlvo(m)&&!m.meta?'meta-sem-alvo':''}"><b>${esc(m.titulo)}</b><br>${temAlvo(m)||m.meta?`<span class="mat">meta: <b>${esc(fmtAlvo(m))}</b></span>`:`<span class="mat" style="color:#b26a00;font-weight:700">${S.gestao?'⚑ definir a meta a ser batida':'aguardando a gestão definir a meta'}</span>`}</td>
+      <td class="${precisaAlvo(m)?'meta-sem-alvo':''}"><b>${esc(m.titulo)}</b><br>${!temAlvo(m)&&!m.meta&&m.metrica?`<span class="mat">mensurar: ${esc(m.metrica.slice(0,70))}${m.metrica.length>70?'…':''}</span>`:temAlvo(m)||m.meta?`<span class="mat">meta: <b>${esc(fmtAlvo(m))}</b></span>`:`<span class="mat" style="color:#b26a00;font-weight:700">${S.gestao?'⚑ definir a meta a ser batida':'aguardando a gestão definir a meta'}</span>`}</td>
+      <td class="r">${m.peso!=null?`<b>${numBR(m.peso)}%</b>`:'—'}</td>
       <td>${m.realizado_valor!=null?`<b>${fmtValMeta(m.realizado_valor,m.meta_unidade)}</b>`:esc(m.realizado||'—')}${barraMeta(m)}</td><td class="r">${evDe(m.id).length||'—'}</td>
       <td>${metaPill(m.status)}${m.status==='Em análise'&&podeValidar(m)?'<br><span class="mat" style="color:var(--amber,#b26a00)">aguardando você validar</span>':''}</td>
       <td><button class="btn sm ${m.status==='Aguardando evidência'&&ehMinha(m)?'':'sec'}" onclick="event.stopPropagation();metaAbrir(${m.id})">${ehMinha(m)&&['Aguardando evidência','Não atingida'].includes(m.status)?'Anexar evidência':'Abrir'}</button></td></tr>`).join('')}
@@ -3609,9 +3613,10 @@ function metasIndHTML(){
   return `<div class="card" style="margin-top:18px">
     <div style="display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap"><div><h2 style="margin:0">Metas individuais</h2>
       <p class="sub" style="margin:4px 0 0">${S.gestao?'Metas de quem não tem carteira e da própria gestão. A pessoa anexa a evidência ou justifica, e a gestão valida (ninguém valida a própria meta).':'Anexe a evidência de cada meta (arquivo ou link) e envie para análise. Se não atingiu, justifique. Você também pode registrar uma meta sua com a evidência: a gestão define a meta a ser batida e valida.'}</p></div>
-      ${S.gestao?`<div style="display:flex;gap:8px">${!e?`<button class="btn sec" onclick="metaForm(null,true)">+ Minha meta</button>`:''}<button class="btn" onclick="metaForm(null,false)">+ Nova meta</button></div>`:`<button class="btn" onclick="metaRegistrar()">+ Registrar meta e evidência</button>`}</div>
+      ${S.gestao?`<div style="display:flex;gap:8px">${!e?`<button class="btn sec" onclick="metaForm(null,true)">+ Minha meta</button>`:''}<button class="btn sec" onclick="metasExcelAbrir()">⬆ Subir metas (Excel)</button><button class="btn" onclick="metaForm(null,false)">+ Nova meta</button></div>`:`<div style="display:flex;gap:8px"><button class="btn sec" onclick="metasExcelAbrir()">⬆ Subir metas (Excel)</button><button class="btn" onclick="metaRegistrar()">+ Registrar meta e evidência</button></div>`}</div>
     ${S.gestao&&semAlvoPend()?`<div class="msg warn" style="margin:12px 0 0;cursor:pointer" onclick="S.mf='';document.querySelector('.meta-sem-alvo')?.scrollIntoView({behavior:'smooth',block:'center'})">⚑ ${semAlvoPend()} meta(s) registrada(s) pelas pessoas aguardando a gestão definir <b>a meta a ser batida</b>.</div>`:''}
     <div class="chips" style="margin:12px 0">${[['','Todas',L.length],...Object.keys(ST_META).map(s=>[s,s,cont(s)])].map(([k,l,n])=>`<button class="chip ${S.mf===k?'on':''}" onclick="S.mf='${k}';render()">${l} <span class="n">${n}</span></button>`).join('')}</div>
+    ${pesoResumo(e?L:(S.gestao?minhas:L))}
     ${minhas.length&&!S.mf?`<div class="ed-lbl">Minhas metas</div>${tabela(minhas)}<div class="ed-lbl" style="margin-top:16px">Do time</div>`:''}
     ${tabela(F)}</div>`;
 }
@@ -3630,7 +3635,9 @@ function metaForm(id,minha){
       <select id="mt_u">${[['qtd','quantidade'],['%','%'],['R$','R$'],['dias','dias']].map(([k,l])=>`<option value="${k}" ${(m?.meta_unidade||'qtd')===k?'selected':''}>${l}</option>`).join('')}</select></div>
       <input id="mt_m" style="margin-top:8px" value="${esc(m?.meta||'')}" placeholder="Se a meta não for um número, descreva aqui (ex.: entregar o relatório até o dia 5)"></div>
     <div class="fld full"><label>Título da meta</label><input id="mt_t" value="${esc(m?.titulo||'')}" placeholder="Ex.: Atualização dos relatórios de cobrança"></div>
-    <div class="fld full"><label>Como comprovar (opcional)</label><textarea id="mt_d" rows="3" placeholder="Ex.: anexar o print do relatório enviado ao gerente">${esc(m?.descricao||'')}</textarea></div>
+    <div class="fld full"><label>Descrição · o que (opcional)</label><textarea id="mt_d" rows="3" placeholder="Ex.: anexar o print do relatório enviado ao gerente">${esc(m?.descricao||'')}</textarea></div>
+    <div class="fld full"><label>Métrica · como mensurar (opcional)</label><textarea id="mt_me" rows="2" placeholder="Ex.: relatório mensal com SLA médio e % dentro do prazo">${esc(m?.metrica||'')}</textarea></div>
+    <div class="fld"><label>Peso (%)</label><input id="mt_pe" type="number" step="any" value="${m?.peso??''}" placeholder="Ex.: 20"></div>
     <div id="mt_msg" class="full"></div></div></div>
   <div class="mf">${m?`<button class="btn bad" style="margin-right:auto" onclick="metaExcluir(${m.id})">Excluir</button>`:''}<button class="btn sec" onclick="closeModal()">Cancelar</button><button class="btn" onclick="metaSalvar(${m?m.id:'null'})">Salvar</button></div></div>`);
 }
@@ -3639,11 +3646,67 @@ async function metaSalvar(id){
   const ps=$('mt_p1')?[$('mt_p1').value]:[...document.querySelectorAll('.mt_p:checked')].map(x=>x.value);
   const v=$('mt_v').value.trim();
   const r={competencia:$('mt_c').value,titulo:$('mt_t').value.trim(),meta:$('mt_m').value.trim()||null,descricao:$('mt_d').value.trim()||null,
-    meta_valor:v===''?null:+v,meta_unidade:v===''?null:$('mt_u').value,meta_sentido:$('mt_sn').value};
+    meta_valor:v===''?null:+v,meta_unidade:v===''?null:$('mt_u').value,meta_sentido:$('mt_sn').value,
+    metrica:$('mt_me').value.trim()||null,peso:$('mt_pe').value.trim()===''?null:+$('mt_pe').value};
   if(!ps.length) return msg('Escolha para quem é a meta.'); if(!r.competencia) return msg('Informe o mês.'); if(!r.titulo) return msg('Dê um título à meta.');
   const {error}= id ? await sb.from('plr_metas').update(r).eq('id',id) : await sb.from('plr_metas').insert(ps.map(p=>({...r,pessoa:p})));
   if(error) return msg(esc(error.message));
   closeModal(); toast(id?'Meta atualizada':ps.length>1?`Meta criada para ${ps.length} pessoas`:'Meta criada'); await loadMetasInd(); render();
+}
+/* ---------- subir metas por Excel ---------- */
+function pesoResumo(L){
+  const P=L.filter(m=>m.peso!=null); if(!P.length) return '';
+  const tot=P.reduce((s,m)=>s+(+m.peso),0), ok=P.filter(m=>['Atingida','Justificada'].includes(m.status)).reduce((s,m)=>s+(+m.peso),0), an=P.filter(m=>m.status==='Em análise').reduce((s,m)=>s+(+m.peso),0);
+  return `<div class="peso-res"><div><span>Peso das metas</span><b style="${Math.abs(tot-100)>0.01?'color:#b26a00':''}">${numBR(tot)}%</b>${Math.abs(tot-100)>0.01?'<em>a soma não fecha 100%</em>':''}</div>
+    <div><span>Atingido (ponderado)</span><b style="color:#2c6fb0">${numBR(ok)}%</b></div><div><span>Em análise</span><b>${numBR(an)}%</b></div>
+    <div style="flex:1;min-width:200px"><div class="pbar" style="height:12px"><i style="width:${Math.min(100,ok/Math.max(tot,1)*100)}%"></i></div></div></div>`;
+}
+function metasModelo(){
+  const ws=XLSX.utils.aoa_to_sheet([['Nome da Meta','Descrição (O que)','Métrica (Como mensurar)','Peso (%)','Meta a ser batida (opcional)','Unidade (qtd, %, R$, dias)'],
+    ['Ex.: Relatório semanal de cobrança','Enviar o relatório ao gerente toda sexta','Relatório enviado por e-mail',20,4,'qtd']]);
+  ws['!cols']=[{wch:40},{wch:60},{wch:50},{wch:10},{wch:22},{wch:22}];
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'Metas'); XLSX.writeFile(wb,'modelo_metas_PLR.xlsx');
+}
+function metasExcelAbrir(){
+  const eu=meuPessoa(), ps=pessoasPLR(), foco=execFoco();
+  modal(`<div class="modal"><div class="mh"><div><h3>Subir metas por Excel</h3><p>Colunas: <b>Nome da Meta</b>, <b>Descrição (O que)</b>, <b>Métrica (Como mensurar)</b> e <b>Peso (%)</b>. Depois é só abrir cada meta e anexar as evidências.</p></div><button class="x" onclick="closeModal()">×</button></div>
+  <div class="mb"><div class="fgrid">
+    <div class="fld"><label>De quem são as metas</label>${S.gestao?`<select id="mx_p">${[eu,...ps.filter(p=>p!==eu)].map(p=>`<option ${p===(foco||eu)?'selected':''} value="${esc(p)}">${esc(p)}${p===eu?' (você)':''}</option>`).join('')}</select>`:`<input id="mx_p" value="${esc(eu)}" disabled>`}</div>
+    <div class="fld"><label>Mês de referência das metas</label><input type="month" id="mx_c" value="${S.plrAno}-12"><span class="mat">Metas do ano: deixe dezembro (fechamento).</span></div>
+    <div class="fld full">${dropBox('mx_f','📎 Escolher a planilha (.xlsx)','.xlsx,.xls,.csv','metasExcelLer')}<button class="link" style="margin-top:6px" onclick="metasModelo()">⬇ Baixar modelo</button></div>
+    <div class="full" id="mx_prev"></div></div></div>
+  <div class="mf"><button class="btn sec" onclick="closeModal()">Cancelar</button><button class="btn" id="mx_ok" disabled onclick="metasExcelGravar()">Gravar metas</button></div></div>`);
+}
+async function metasExcelLer(file){
+  if(!file) return;
+  try{
+    const wb=await readBook(file); const ws=wb.Sheets[wb.SheetNames[0]]; const a=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null,blankrows:false});
+    let hi=a.findIndex(r=>(r||[]).some(c=>/nome da meta|^meta$|t[ií]tulo/i.test(String(c||'').trim()))); if(hi<0) hi=0;
+    const H=(a[hi]||[]).map(c=>norm(String(c||'')));
+    const col=(...al)=>H.findIndex(h=>al.some(x=>h===x||h.startsWith(x)));
+    const ci={t:col('nomedameta','meta','titulo','nome'),d:col('descricao','oque'),m:col('metrica','comomensurar','comocomprovar'),p:col('peso'),v:col('metaaserbatida','alvo','valor'),u:col('unidade')};
+    if(ci.t<0) throw new Error('Não achei a coluna "Nome da Meta".');
+    const un=x=>{ const s=norm(String(x||'')); return s.includes('%')||s.startsWith('perc')?'%':s.startsWith('r')?'R$':s.startsWith('dia')?'dias':'qtd'; };
+    const L=a.slice(hi+1).map(r=>{ const g=i=>i>=0&&r[i]!=null?String(r[i]).replace(/\u00a0/g,' ').trim():'';
+      const t=g(ci.t); if(!t||/^ex\.?:/i.test(t)) return null; let p=g(ci.p).replace('%','').replace(',','.'); p=p===''||isNaN(+p)?null:+p; if(p!=null&&p<=1) p=Math.round(p*10000)/100;
+      let v=g(ci.v).replace(',','.'); v=v===''||isNaN(+v)?null:+v;
+      return {titulo:t,descricao:g(ci.d)||null,metrica:g(ci.m)||null,peso:p,meta_valor:v,meta_unidade:v==null?null:un(g(ci.u)),meta_sentido:'min'}; }).filter(Boolean);
+    if(!L.length) throw new Error('Nenhuma meta encontrada na planilha.');
+    S.mxL=L; const tot=L.reduce((s,x)=>s+(x.peso||0),0);
+    $('mx_prev').innerHTML=`<div class="msg ${Math.abs(tot-100)<0.01||!L.some(x=>x.peso!=null)?'ok':'warn'}"><b>${L.length} metas</b> encontradas em ${esc(file.name)}${L.some(x=>x.peso!=null)?` · peso total <b>${numBR(tot)}%</b>${Math.abs(tot-100)>0.01?' (não fecha 100%)':''}`:''}</div>
+      <div class="scroll" style="max-height:300px;margin-top:8px"><table><thead><tr><th>Meta</th><th>Métrica</th><th class="r">Peso</th></tr></thead><tbody>
+      ${L.map(x=>`<tr><td><b>${esc(x.titulo)}</b>${x.descricao?`<br><span class="mat">${esc(x.descricao.slice(0,140))}${x.descricao.length>140?'…':''}</span>`:''}</td><td class="mat">${esc((x.metrica||'—').slice(0,110))}</td><td class="r">${x.peso!=null?numBR(x.peso)+'%':'—'}</td></tr>`).join('')}</tbody></table></div>`;
+    $('mx_ok').disabled=false;
+  }catch(e){ $('mx_prev').innerHTML=`<div class="msg err">${esc(e.message||String(e))}</div>`; $('mx_ok').disabled=true; }
+}
+async function metasExcelGravar(){
+  const pessoa=$('mx_p').value, comp=$('mx_c').value; if(!comp) return toast('Informe o mês de referência.',true); if(!S.mxL?.length) return;
+  const ja=new Set((S.metasInd||[]).filter(m=>m.pessoa===pessoa&&m.competencia===comp).map(m=>norm(m.titulo)));
+  const novos=S.mxL.filter(x=>!ja.has(norm(x.titulo))).map(x=>({...x,pessoa,competencia:comp}));
+  if(!novos.length) return toast('Essas metas já estão cadastradas para '+pessoa+' neste mês.',true);
+  const {error}=await sb.from('plr_metas').insert(novos);
+  if(error) return toast(/peso|metrica/.test(error.message)?'Rode o SQL 36 no Supabase antes.':/row-level|policy/i.test(error.message)?'Rode o SQL 34 no Supabase antes.':error.message,true);
+  closeModal(); toast(`${novos.length} metas gravadas para ${pessoa}${S.mxL.length>novos.length?` · ${S.mxL.length-novos.length} já existiam`:''} · agora anexe as evidências`); S.mxL=null; await loadMetasInd(); render();
 }
 function metaRegistrar(){
   modal(`<div class="modal"><div class="mh"><div><h3>Registrar meta e evidência</h3><p>Registre a meta e anexe a evidência. A gestão define a meta a ser batida e valida.</p></div><button class="x" onclick="closeModal()">×</button></div>
@@ -3679,11 +3742,13 @@ function metaAbrir(id){
   modal(`<div class="modal"><div class="mh">${av(m.pessoa,40)}<div><h3>${esc(m.titulo)}</h3><p>${esc(m.pessoa)} · ${compLbl(m.competencia)}${m.meta?' · meta '+esc(m.meta):''}</p></div><button class="x" onclick="closeModal()">×</button></div>
   <div class="mb">
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px">${metaPill(m.status)}${m.validado_por?`<span class="mat">${esc(m.validado_por)} · ${fdt(m.validado_em)}</span>`:''}</div>
-    <div class="meta-alvo">${temAlvo(m)||m.meta?`<span>Meta a ser batida</span><b>${esc(fmtAlvo(m))}</b>${m.realizado_valor!=null?`<span style="margin-left:auto">Realizado</span><b>${fmtValMeta(m.realizado_valor,m.meta_unidade)}</b>`:''}`:
-      S.gestao&&!ehMinha(m)?`<span>Defina a meta a ser batida</span><select id="ma_sn"><option value="min">No mínimo</option><option value="max">No máximo</option></select><input id="ma_v" type="number" step="any" placeholder="valor" style="width:110px"><select id="ma_u"><option value="qtd">quantidade</option><option value="%">%</option><option value="R$">R$</option><option value="dias">dias</option></select><button class="btn sm" onclick="metaAlvoRapido(${id})">Definir</button>`:
-      `<span>Meta a ser batida</span><b style="color:#b26a00">aguardando a gestão definir</b>`}</div>
+    ${!temAlvo(m)&&!m.meta&&m.metrica&&!(S.gestao&&!ehMinha(m))?'':`<div class="meta-alvo">${temAlvo(m)||m.meta?`<span>Meta a ser batida</span><b>${esc(fmtAlvo(m))}</b>${m.realizado_valor!=null?`<span style="margin-left:auto">Realizado</span><b>${fmtValMeta(m.realizado_valor,m.meta_unidade)}</b>`:''}`:
+      S.gestao&&!ehMinha(m)?`<span>${m.metrica?'Meta numérica (opcional)':'Defina a meta a ser batida'}</span><select id="ma_sn"><option value="min">No mínimo</option><option value="max">No máximo</option></select><input id="ma_v" type="number" step="any" placeholder="valor" style="width:110px"><select id="ma_u"><option value="qtd">quantidade</option><option value="%">%</option><option value="R$">R$</option><option value="dias">dias</option></select><button class="btn sm" onclick="metaAlvoRapido(${id})">Definir</button>`:
+      `<span>Meta a ser batida</span><b style="color:#b26a00">aguardando a gestão definir</b>`}</div>`}
     ${temAlvo(m)&&m.realizado_valor!=null?`<div style="margin:-4px 0 12px">${barraMeta(m)}</div>`:''}
-    ${m.descricao?`<div class="msg info" style="margin:0 0 12px">${m.criado_por&&!temAlvo(m)&&!m.meta?'Detalhes':'Como comprovar'}: ${esc(m.descricao)}</div>`:''}
+    ${m.peso!=null?`<div class="mat" style="margin:-4px 0 10px">Peso da meta: <b>${numBR(m.peso)}%</b></div>`:''}
+    ${m.metrica?`${m.descricao?`<div class="msg info" style="margin:0 0 8px"><b>O que:</b> ${esc(m.descricao)}</div>`:''}<div class="msg info" style="margin:0 0 12px"><b>Como mensurar:</b> ${esc(m.metrica)}</div>`
+      :m.descricao?`<div class="msg info" style="margin:0 0 12px">${m.criado_por&&!temAlvo(m)&&!m.meta?'Detalhes':'Como comprovar'}: ${esc(m.descricao)}</div>`:''}
     ${m.parecer?`<div class="msg ${m.status==='Não atingida'?'err':'ok'}" style="margin:0 0 12px">Parecer: ${esc(m.parecer)}</div>`:''}
     <div class="ed-lbl" style="margin-top:0">Evidências</div>
     <div class="ev-list">${ev.length?ev.map(x=>`<div class="ev"><span class="ic">${x.link?'🔗':/\.pdf$/i.test(x.nome||'')?'📄':/\.(png|jpe?g|gif|webp)$/i.test(x.nome||'')?'🖼':'📎'}</span>
